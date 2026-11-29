@@ -1496,8 +1496,9 @@ window.openOttGuideImages=open;const original=get("syntaxGuideOpen");if(original
 #tshPrintActionGrid button{grid-column:auto!important;min-height:42px!important;padding:6px 3px!important;font-size:11px!important;line-height:1.2!important;border-radius:9px!important}
 #cuncunCompactBottom{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:9px 2px}
 #cuncunCompactBottom button{font-size:11px!important;min-height:36px!important;padding:7px 9px!important;border-radius:9px!important}
-#syntaxGuideEntry{margin:0!important;display:block!important}
-#syntaxGuideEntry .tt-license-compact,#syntaxGuideEntry .tt-release-badge{display:none!important}
+#syntaxGuideEntry{margin:0!important;display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:5px!important;flex-wrap:wrap!important}
+#syntaxGuideEntry .tt-license-compact{display:none!important}
+#syntaxGuideEntry .tt-release-badge{display:inline-flex!important;font-size:10px!important;padding:6px 7px!important;color:#1d4ed8!important;background:#eff6ff!important;border-color:#bfdbfe!important}
 #syntaxGuideEntry #appEditionBadge{display:inline-flex!important;align-items:center;white-space:nowrap;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:900;color:#065f46;background:#ecfdf5;border:1px solid #86efac}
 #syntaxGuideEntry #appEditionBadge[data-edition="pro"]{color:#6b21a8;background:#faf5ff;border-color:#d8b4fe}
 body:not([data-edition="pro"]) .pro-only{display:none!important}
@@ -1564,7 +1565,7 @@ body.app-unlocked #betsCard #cuncunCompactBottom button{font-size:11px!important
 })();
 </script>
 <div id="cuncunCompactBottom"><button type="button" id="cuncunLiveCompact" class="pro-only" style="background:#f1f5f9;color:#172554;border:1px solid #cbd5e1;font-weight:800">🔴 LIVE SOI PHƠI</button><div id="syntaxGuideEntry" style="display:flex;justify-content:flex-end;margin:5px 2px 9px">
- <span class="tt-license-compact" id="ttLicenseCompact" role="status" aria-live="polite">HẠN: ĐANG KIỂM TRA</span> <span id="appEditionBadge" class="tt-edition-badge" title="Gói phần mềm đang dùng">ĐANG KIỂM TRA GÓI</span> <span class="tt-release-badge" title="Phiên bản phần mềm">V10.20.01</span> <button type="button" id="syntaxGuideOpen" style="background:#fff;color:#ad2720;border:1px solid #ffad60;border-radius:11px;padding:10px 16px;font-weight:800;font-size:14px">📖 HƯỚNG DẪN</button>
+ <span class="tt-license-compact" id="ttLicenseCompact" role="status" aria-live="polite">HẠN: ĐANG KIỂM TRA</span> <span id="appEditionBadge" class="tt-edition-badge" title="Gói phần mềm đang dùng">ĐANG KIỂM TRA GÓI</span> <span class="tt-release-badge" id="appBuildVersion" title="Mã phiên bản web đang chạy">WEB 20261129.02</span> <button type="button" id="syntaxGuideOpen" style="background:#fff;color:#ad2720;border:1px solid #ffad60;border-radius:11px;padding:10px 16px;font-weight:800;font-size:14px">📖 HƯỚNG DẪN</button>
 </div></div>
 <script>document.getElementById('cuncunLiveCompact')?.addEventListener('click',()=>{if(typeof liveSoiUI==='function')liveSoiUI();const bar=document.getElementById('liveSoiBar');if(!bar)return;bar.classList.toggle('cuncun-live-expanded');if(bar.classList.contains('cuncun-live-expanded'))bar.scrollIntoView({block:'nearest',behavior:'smooth'});});</script>
 
@@ -10673,7 +10674,7 @@ window.addEventListener('DOMContentLoaded',function(){
      recent.forEach(x=>regions(rawPhoi(x)).forEach(r=>{if(cnt[r]!=null)cnt[r]+=Number(x.printCount)||1}));
      ov.querySelector('#thStats').innerHTML=`<div style="text-align:center;font-weight:900;margin-bottom:10px">30 NGÀY GẦN NHẤT</div><div class="th-stats"><div class="th-stat">MIỀN NAM<b>${cnt.MN}</b><small>lượt phơi đã in</small></div><div class="th-stat">MIỀN TRUNG<b>${cnt.MT}</b><small>lượt phơi đã in</small></div><div class="th-stat">HÀ NỘI<b>${cnt.HN}</b><small>lượt phơi đã in</small></div></div><div class="th-total">TỔNG 3 MIỀN: ${cnt.MN+cnt.MT+cnt.HN} lượt phơi</div>`;
      ov.querySelector('#thPrinted').innerHTML=`<div class="th-toolbar"><button id="pa">CHỌN / BỎ TẤT CẢ</button><button id="pd" class="th-danger">🗑 XÓA ĐÃ CHỌN</button><button id="pall" class="th-danger" style="grid-column:1/3">🗑 XÓA TOÀN BỘ</button></div><div>${a.length?a.map(x=>`<div class="th-card"><div class="th-card-head"><input class="ps" data-id="${esc(x.id)}" type="checkbox"><div class="meta"><b>${esc(x.customer||'Không tên')}</b> · ${esc(x.date||'')} · Đã in ×${Number(x.printCount)||1}<br><small>${x.summary?'Tổng xác '+Math.round(Number(x.summary.totalGross)||0).toLocaleString('vi-VN')+'k':'Chưa có số tiền lúc in'}</small></div><button class="th-danger one-del" data-id="${esc(x.id)}">XÓA</button></div><pre>${esc(x.text||'')}</pre></div>`).join(''):'<div style="text-align:center;padding:25px;color:#64748b">Chưa có phơi đã in.</div>'}</div>`;
-     ov.querySelector('#thTelegram').innerHTML=`<div class="th-toolbar"><button id="ta">CHỌN / BỎ TẤT CẢ</button><button id="tcopy" style="background:#229ED9;color:#fff">📋 COPY</button><button id="td" class="th-danger">🗑 XÓA ĐÃ CHỌN</button><button id="tall" class="th-danger">🗑 XÓA TOÀN BỘ</button></div><div>${a.length?a.map((x,i)=>`<div class="th-card"><div class="th-card-head"><input class="ts" data-id="${esc(x.id)}" type="checkbox"><div class="meta"><b>Tin ${i+1}</b> · ${esc(x.date||'')}</div></div><pre class="tg-text">${esc(tgText(x,i))}</pre></div>`).join(''):'<div style="text-align:center;padding:25px;color:#64748b">Chưa có dữ liệu Telegram.</div>'}</div>`;
+     ov.querySelector('#thTelegram').innerHTML=`<div class="th-toolbar"><button id="ta">CHỌN / BỎ TẤT CẢ</button><button id="tcopy" style="background:#229ED9;color:#fff">📋 COPY</button><button id="td" class="th-danger">�� XÓA ĐÃ CHỌN</button><button id="tall" class="th-danger">🗑 XÓA TOÀN BỘ</button></div><div>${a.length?a.map((x,i)=>`<div class="th-card"><div class="th-card-head"><input class="ts" data-id="${esc(x.id)}" type="checkbox"><div class="meta"><b>Tin ${i+1}</b> · ${esc(x.date||'')}</div></div><pre class="tg-text">${esc(tgText(x,i))}</pre></div>`).join(''):'<div style="text-align:center;padding:25px;color:#64748b">Chưa có dữ liệu Telegram.</div>'}</div>`;
      bind();
    }
    function toggleAll(cls){let cs=[...ov.querySelectorAll(cls)],all=cs.length&&cs.every(c=>c.checked);cs.forEach(c=>c.checked=!all)}
@@ -14524,7 +14525,7 @@ body.app-unlocked #liveSoiBar{display:block!important}
 <!-- compact input header and hide license badges 20261029 -->
 <style>
 #betsCard>summary{font-size:25px!important;line-height:1.15!important;text-align:left!important;padding:7px 13px!important;min-height:35px!important}
-#syntaxGuideEntry #ttLicenseCompact,#syntaxGuideEntry .tt-release-badge{display:none!important}
+#syntaxGuideEntry #ttLicenseCompact{display:none!important}
 </style>
 
 <!-- compact two print buttons 20261029 -->

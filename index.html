@@ -1565,7 +1565,7 @@ body.app-unlocked #betsCard #cuncunCompactBottom button{font-size:11px!important
 })();
 </script>
 <div id="cuncunCompactBottom"><button type="button" id="cuncunLiveCompact" class="pro-only" style="background:#f1f5f9;color:#172554;border:1px solid #cbd5e1;font-weight:800">🔴 LIVE SOI PHƠI</button><div id="syntaxGuideEntry" style="display:flex;justify-content:flex-end;margin:5px 2px 9px">
- <span class="tt-license-compact" id="ttLicenseCompact" role="status" aria-live="polite">HẠN: ĐANG KIỂM TRA</span> <span id="appEditionBadge" class="tt-edition-badge" title="Gói phần mềm đang dùng">ĐANG KIỂM TRA GÓI</span> <span class="tt-release-badge" id="appBuildVersion" title="Mã phiên bản web V3 · bản 2026-11-29">V3</span> <button type="button" id="syntaxGuideOpen" style="background:#fff;color:#ad2720;border:1px solid #ffad60;border-radius:11px;padding:10px 16px;font-weight:800;font-size:14px">📖 HƯỚNG DẪN</button>
+ <span class="tt-license-compact" id="ttLicenseCompact" role="status" aria-live="polite">HẠN: ĐANG KIỂM TRA</span> <span id="appEditionBadge" class="tt-edition-badge" title="Gói phần mềm đang dùng">ĐANG KIỂM TRA GÓI</span> <span class="tt-release-badge" id="appBuildVersion" title="Mã phiên bản web V4 · bản 2026-11-29">V4</span> <button type="button" id="syntaxGuideOpen" style="background:#fff;color:#ad2720;border:1px solid #ffad60;border-radius:11px;padding:10px 16px;font-weight:800;font-size:14px">📖 HƯỚNG DẪN</button>
 </div></div>
 <script>document.getElementById('cuncunLiveCompact')?.addEventListener('click',()=>{if(typeof liveSoiUI==='function')liveSoiUI();const bar=document.getElementById('liveSoiBar');if(!bar)return;bar.classList.toggle('cuncun-live-expanded');if(bar.classList.contains('cuncun-live-expanded'))bar.scrollIntoView({block:'nearest',behavior:'smooth'});});</script>
 
@@ -7765,7 +7765,21 @@ function checkPhoiErrors(){
   }
   clearBetsHighlights();
   if(!entries.length){
-    if(box)box.innerHTML='<div class="status ok">✓ Không phát hiện lỗi cú pháp hoặc lịch đài.</div>';
+    if(box){
+      const parsedRows=Array.isArray(r.rows)?r.rows:[];
+      const preview=parsedRows.slice(0,200).map(row=>{
+        const region=row.region==='N'?'MIỀN NAM':row.region==='T'?'MIỀN TRUNG':'MIỀN BẮC';
+        const stations=Array.isArray(row.fixedStations)&&row.fixedStations.length?row.fixedStations:Array.isArray(row.crossProvinces)&&row.crossProvinces.length?row.crossProvinces:[row.station||'Chưa rõ đài'];
+        const nums=Array.isArray(row.numbers)?row.numbers.map(String).join(' · '):'';
+        const points=Number(row.points||0).toLocaleString('vi-VN');
+        const hidden=row.hidden?' · DÒNG ẨN THEO QUY TẮC':'';
+        return '<div style="padding:8px 10px;border:1px solid #dbe3ed;border-radius:9px;background:#fff;margin-top:6px">'+
+          '<b>'+htmlEsc(region)+' · '+htmlEsc(stations.join(' + '))+'</b><br>'+htmlEsc(nums)+' — '+htmlEsc(typeLabel(row.type))+' — '+htmlEsc(points)+' điểm — Tiền xác '+htmlEsc(money(row.gross))+htmlEsc(hidden)+'</div>';
+      }).join('');
+      const more=parsedRows.length>200?'<div style="margin-top:7px;font-size:12px;color:#596579">Đang hiển thị 200/'+parsedRows.length+' mục cược.</div>':'';
+      const previewHtml=parsedRows.length?'<details open style="margin-top:9px;padding:9px;border:1px solid #b8d6c4;border-radius:11px;background:#f4fbf6"><summary style="font-weight:900;cursor:pointer">👁 PHẦN MỀM HIỂU '+parsedRows.length+' MỤC CƯỢC</summary><div style="font-size:12px;color:#596579;margin-top:6px">Chỉ xem trước cách đọc; chưa tính tiền. Ô phơi gốc được giữ nguyên.</div>'+preview+more+'</details>':'<div style="margin-top:6px;font-size:12px;color:#596579">Chưa có mục cược để xem trước.</div>';
+      box.innerHTML='<div class="status ok">✓ Không phát hiện lỗi cú pháp hoặc lịch đài.</div>'+previewHtml;
+    }
     setStatus('✓ Không phát hiện lỗi cú pháp hoặc lịch đài.','ok');return;
   }
   if(box){

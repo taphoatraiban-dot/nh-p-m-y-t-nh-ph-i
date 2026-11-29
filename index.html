@@ -4070,10 +4070,10 @@ function cuncunDdLengthErrors(raw){
 function cuncunSharedBaoXcLengthErrors(raw){
  const errors=[];
  String(raw||'').replace(/\r/g,'').split('\n').forEach((line,i)=>{
-  const re=/(?:^|[\s;])((?:\d{2,4}[.,-])+\d{2,4})\s*(?:b|bao)\s*\d+(?:[,.]\d+)?n?\s*[.;]\s*xc\s*\d+(?:[,.]\d+)?n?(?=[.;\s]|$)/gi;
+  const re=/(?:^|[\s;])((?:\d{2,4}[.,-])*\d{2,4})\s*(?:b|bao)\s*\d+(?:[,.]\d+)?n?\s*[.;]\s*xc\s*\d+(?:[,.]\d+)?n?(?=[.;\s]|$)/gi;
   for(const m of line.matchAll(re)){
    const bad=m[1].split(/[.,-]/).filter(n=>n.length!==3);
-   if(bad.length)errors.push('Dòng '+(i+1)+': LỖI XC — '+bad.join(', ')+' không đủ 3 chữ số trong nhóm B/XC dùng chung. Không tính tiền.');
+   if(bad.length)errors.push('Dòng '+(i+1)+': LỖI XC — '+bad.join(', ')+' không phải số 3 chữ số trong nhóm B/XC dùng chung. Không tính tiền.');
   }
  });
  return errors;

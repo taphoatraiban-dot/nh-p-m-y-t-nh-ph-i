@@ -1565,7 +1565,7 @@ body.app-unlocked #betsCard #cuncunCompactBottom button{font-size:11px!important
 })();
 </script>
 <div id="cuncunCompactBottom"><button type="button" id="cuncunLiveCompact" class="pro-only" style="background:#f1f5f9;color:#172554;border:1px solid #cbd5e1;font-weight:800">🔴 LIVE SOI PHƠI</button><div id="syntaxGuideEntry" style="display:flex;justify-content:flex-end;margin:5px 2px 9px">
- <span class="tt-license-compact" id="ttLicenseCompact" role="status" aria-live="polite">HẠN: ĐANG KIỂM TRA</span> <span id="appEditionBadge" class="tt-edition-badge" title="Gói phần mềm đang dùng">ĐANG KIỂM TRA GÓI</span> <span class="tt-release-badge" id="appBuildVersion" title="Mã phiên bản web V2 · bản 2026-11-29, lượt 02">V2</span> <button type="button" id="syntaxGuideOpen" style="background:#fff;color:#ad2720;border:1px solid #ffad60;border-radius:11px;padding:10px 16px;font-weight:800;font-size:14px">📖 HƯỚNG DẪN</button>
+ <span class="tt-license-compact" id="ttLicenseCompact" role="status" aria-live="polite">HẠN: ĐANG KIỂM TRA</span> <span id="appEditionBadge" class="tt-edition-badge" title="Gói phần mềm đang dùng">ĐANG KIỂM TRA GÓI</span> <span class="tt-release-badge" id="appBuildVersion" title="Mã phiên bản web V3 · bản 2026-11-29">V3</span> <button type="button" id="syntaxGuideOpen" style="background:#fff;color:#ad2720;border:1px solid #ffad60;border-radius:11px;padding:10px 16px;font-weight:800;font-size:14px">📖 HƯỚNG DẪN</button>
 </div></div>
 <script>document.getElementById('cuncunLiveCompact')?.addEventListener('click',()=>{if(typeof liveSoiUI==='function')liveSoiUI();const bar=document.getElementById('liveSoiBar');if(!bar)return;bar.classList.toggle('cuncun-live-expanded');if(bar.classList.contains('cuncun-live-expanded'))bar.scrollIntoView({block:'nearest',behavior:'smooth'});});</script>
 
@@ -7769,7 +7769,7 @@ function checkPhoiErrors(){
     setStatus('✓ Không phát hiện lỗi cú pháp hoặc lịch đài.','ok');return;
   }
   if(box){
-    box.innerHTML='<div class="phoi-error-card"><h4>⛔ PHƠI CÓ '+entries.length+' LỖI – KHOÁ TÍNH TIỀN</h4><div style="margin:0 0 8px;font-size:12px;color:#8b1d1d">👆 Chạm vào thẻ lỗi để tới dòng gốc.</div>'+entries.map(x=>
+    box.innerHTML='<div class="phoi-error-card"><h4>⛔ PHƠI CÓ '+entries.length+' LỖI – KHOÁ TÍNH TIỀN</h4><div style="margin:0 0 8px;font-size:12px;color:#8b1d1d">👆 Chạm thẻ có số dòng để tới dòng gốc.</div>'+entries.map(x=>
       '<div class="phoi-error-item" data-error-line="'+(x.lineNo||'')+'" style="display:block;cursor:'+(x.lineNo?'pointer':'default')+'">'+
       '<strong>'+htmlEsc(x.ctx.region||'Chưa xác định miền/đài')+' – '+htmlEsc(x.ctx.station||'Chưa xác định đài')+'</strong> '+
       '<button type="button" data-error-line="'+(x.lineNo||'')+'">'+(x.lineNo?'DÒNG '+x.lineNo:'XEM')+'</button><div>'+htmlEsc(x.raw)+'</div><div>⚠️ '+htmlEsc(x.msg)+'</div></div>'

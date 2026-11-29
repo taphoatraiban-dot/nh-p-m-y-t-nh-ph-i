@@ -1565,7 +1565,7 @@ body.app-unlocked #betsCard #cuncunCompactBottom button{font-size:11px!important
 })();
 </script>
 <div id="cuncunCompactBottom"><button type="button" id="cuncunLiveCompact" class="pro-only" style="background:#f1f5f9;color:#172554;border:1px solid #cbd5e1;font-weight:800">🔴 LIVE SOI PHƠI</button><div id="syntaxGuideEntry" style="display:flex;justify-content:flex-end;margin:5px 2px 9px">
- <span class="tt-license-compact" id="ttLicenseCompact" role="status" aria-live="polite">HẠN: ĐANG KIỂM TRA</span> <span id="appEditionBadge" class="tt-edition-badge" title="Gói phần mềm đang dùng">ĐANG KIỂM TRA GÓI</span> <span class="tt-release-badge" id="appBuildVersion" title="Mã phiên bản web V5 · bản 2026-11-29">V5</span> <button type="button" id="syntaxGuideOpen" style="background:#fff;color:#ad2720;border:1px solid #ffad60;border-radius:11px;padding:10px 16px;font-weight:800;font-size:14px">📖 HƯỚNG DẪN</button>
+ <span class="tt-license-compact" id="ttLicenseCompact" role="status" aria-live="polite">HẠN: ĐANG KIỂM TRA</span> <span id="appEditionBadge" class="tt-edition-badge" title="Gói phần mềm đang dùng">ĐANG KIỂM TRA GÓI</span> <span class="tt-release-badge" id="appBuildVersion" title="Mã phiên bản web V6 · bản 2026-11-29">V6</span> <button type="button" id="syntaxGuideOpen" style="background:#fff;color:#ad2720;border:1px solid #ffad60;border-radius:11px;padding:10px 16px;font-weight:800;font-size:14px">📖 HƯỚNG DẪN</button>
 </div></div>
 <script>document.getElementById('cuncunLiveCompact')?.addEventListener('click',()=>{if(typeof liveSoiUI==='function')liveSoiUI();const bar=document.getElementById('liveSoiBar');if(!bar)return;bar.classList.toggle('cuncun-live-expanded');if(bar.classList.contains('cuncun-live-expanded'))bar.scrollIntoView({block:'nearest',behavior:'smooth'});});</script>
 
@@ -7358,7 +7358,11 @@ async function runAll(){
     try{
       const result=renderCalculation(rows,[],c,null,`Không lấy được kết quả tự động: ${msg}. Phần tính tiền đã hoàn tất.`);
       saveCalculationHistory();
-      setStatus(`CHƯA DÒ ĐƯỢC KẾT QUẢ: ${msg}. Tiền thu/bù đang tạm tính, không được chốt là trượt.`,'err');
+      setStatus(`CHƯA DÒ ĐƯỢC KẾT QUẢ: ${msg}. Tiền thu/bù đang tạm tính; phần mềm sẽ tự dò lại khi kết quả đang sổ.`,'err');
+      if(liveIsDrawWindow($('date')?.value||'',rows)){
+        if(!liveSoiRunning){liveSoiRunning=true;const liveBtn=document.getElementById('liveSoiToggle');if(liveBtn)liveBtn.textContent='Tắt LIVE';}
+        liveSoiArmAfterCalculation();
+      }
       setTimeout(()=>{ const el=$('out'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); },80);
     }catch(renderErr){
       const el=$('out');
@@ -7374,7 +7378,7 @@ async function runAll(){
 }
 
 // ===== ÔNG THẦN TÀI: LIVE V5.3 – dò phơi, không sửa công thức giá =====
-let liveSoiTimer=null,liveSoiBusy=false,liveSoiSnapshot=null,liveSoiSignature='',liveSoiRunning=false;
+let liveSoiTimer=null,liveSoiBusy=false,liveSoiSnapshot=null,liveSoiSignature='',liveSoiRunning=false,liveSoiIntervalMs=0;
 function liveSoiUI(){
   let bar=document.getElementById('liveSoiBar');
   if(bar)return bar;
@@ -7407,7 +7411,7 @@ function liveSoiUI(){
 }
 function liveSoiState(msg){const e=document.getElementById('liveSoiState');if(e)e.textContent=msg;}
 function liveSoiStop(msg){
-  liveSoiRunning=false;clearInterval(liveSoiTimer);liveSoiTimer=null;liveSoiSnapshot=null;
+  liveSoiRunning=false;clearInterval(liveSoiTimer);liveSoiTimer=null;liveSoiIntervalMs=0;liveSoiSnapshot=null;
   const panel=document.getElementById('liveSoiHits');if(panel)panel.replaceChildren();
   const b=document.getElementById('liveSoiToggle');if(b)b.textContent='Bật LIVE';
   liveSoiState(msg||'Đã dừng');
@@ -7495,16 +7499,17 @@ function liveShowQuality(results,date){
 }
 function liveSoiArmAfterCalculation(){
   if(!liveSoiRunning)return;
-  clearInterval(liveSoiTimer);
+  clearInterval(liveSoiTimer);liveSoiTimer=null;liveSoiIntervalMs=0;
   const parsed=parseBets();
   if(!parsed.rows.length){liveSoiState('Chưa có phơi hợp lệ. Bấm OK trước.');return;}
   const d=$('date')?.value||'',customer=$('customerSelect')?.value||'',bets=$('bets')?.value||'';
   const price=v3Customers[customer]||V3_DEFAULT.X74;
   liveSoiSnapshot={d,customer,bets,rows:parsed.rows,price:JSON.parse(JSON.stringify(price))};
   liveSoiSignature=JSON.stringify(lotteryResults);
-  liveSoiState('Đang kiểm tra kết quả lần đầu…');
+  liveSoiState('Tự dò nền; không cần mở mục LIVE.');
   liveShowQuality(lotteryResults,d);
-  liveSoiTimer=setInterval(liveSoiTick,2000);
+  liveSoiIntervalMs=liveIsDrawWindow(d,parsed.rows)?2000:10000;
+  liveSoiTimer=setInterval(liveSoiTick,liveSoiIntervalMs);
   void liveSoiTick();
 }
 function liveIsDrawWindow(date,rows){
@@ -7536,8 +7541,9 @@ function liveProvisionalHits(snap){
 function liveArmAfterCalculation(){liveSoiArmAfterCalculation();}
 async function liveSoiTick(){
   if(!liveSoiRunning||!liveSoiSnapshot||liveSoiBusy||document.hidden)return;
-  if(!liveIsDrawWindow(liveSoiSnapshot.d,liveSoiSnapshot.rows))return;
   const snap=liveSoiSnapshot;
+  if(!liveIsDrawWindow(snap.d,snap.rows))return;
+  if(liveSoiIntervalMs!==2000){clearInterval(liveSoiTimer);liveSoiIntervalMs=2000;liveSoiTimer=setInterval(liveSoiTick,liveSoiIntervalMs);}
   if(($('date')?.value||'')!==snap.d||($('customerSelect')?.value||'')!==snap.customer||($('bets')?.value||'')!==snap.bets){
     clearInterval(liveSoiTimer);liveSoiTimer=null;
     liveSoiState('Phơi/ngày/bảng giá đã đổi — bấm OK để dò LIVE phơi mới');return;

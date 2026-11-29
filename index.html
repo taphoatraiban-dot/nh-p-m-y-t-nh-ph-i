@@ -7773,11 +7773,12 @@ function checkPhoiErrors(){
         const nums=Array.isArray(row.numbers)?row.numbers.map(String).join(' · '):'';
         const points=Number(row.points||0).toLocaleString('vi-VN');
         const hidden=row.hidden?' · DÒNG ẨN THEO QUY TẮC':'';
-        return '<div style="padding:8px 10px;border:1px solid #dbe3ed;border-radius:9px;background:#fff;margin-top:6px">'+
-          '<b>'+htmlEsc(region)+' · '+htmlEsc(stations.join(' + '))+'</b><br>'+htmlEsc(nums)+' — '+htmlEsc(typeLabel(row.type))+' — '+htmlEsc(points)+' điểm — Tiền xác '+htmlEsc(money(row.gross))+htmlEsc(hidden)+'</div>';
+        return '<div style="display:block!important;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;margin-top:7px;color:#17212f!important;-webkit-text-fill-color:#17212f!important;font-size:14px!important;line-height:1.55!important;min-height:0!important;opacity:1!important">'+
+          '<b style="display:block;color:#17212f!important;-webkit-text-fill-color:#17212f!important;font-size:14px!important">'+htmlEsc(region)+' · '+htmlEsc(stations.join(' + '))+'</b>'+
+          '<span style="display:block;color:#17212f!important;-webkit-text-fill-color:#17212f!important">'+htmlEsc(nums||'Chưa đọc được số')+' — '+htmlEsc(typeLabel(row.type)||'Chưa rõ loại cược')+' — '+htmlEsc(points)+' điểm — Tiền xác '+htmlEsc(money(row.gross))+htmlEsc(hidden)+'</span></div>';
       }).join('');
       const more=parsedRows.length>200?'<div style="margin-top:7px;font-size:12px;color:#596579">Đang hiển thị 200/'+parsedRows.length+' mục cược.</div>':'';
-      const previewHtml=parsedRows.length?'<details open style="margin-top:9px;padding:9px;border:1px solid #b8d6c4;border-radius:11px;background:#f4fbf6"><summary style="font-weight:900;cursor:pointer">👁 PHẦN MỀM HIỂU '+parsedRows.length+' MỤC CƯỢC</summary><div style="font-size:12px;color:#596579;margin-top:6px">Chỉ xem trước cách đọc; chưa tính tiền. Ô phơi gốc được giữ nguyên.</div>'+preview+more+'</details>':'<div style="margin-top:6px;font-size:12px;color:#596579">Chưa có mục cược để xem trước.</div>';
+      const previewHtml=parsedRows.length?'<details open style="display:block;margin-top:9px;padding:9px;border:1px solid #b8d6c4;border-radius:11px;background:#f4fbf6;color:#17212f!important;-webkit-text-fill-color:#17212f!important"><summary style="display:block!important;font-weight:900;cursor:pointer;color:#166534!important;-webkit-text-fill-color:#166534!important;background:#e8f5ec!important;padding:6px 2px!important;line-height:1.45!important">👁 PHẦN MỀM HIỂU '+parsedRows.length+' MỤC CƯỢC</summary><div style="display:block!important;font-size:12px!important;color:#596579!important;-webkit-text-fill-color:#596579!important;margin-top:6px;line-height:1.45!important">Chỉ xem trước cách đọc; chưa tính tiền. Ô phơi gốc được giữ nguyên.</div>'+preview+more+'</details>':'<div style="margin-top:6px;font-size:12px;color:#596579">Chưa có mục cược để xem trước.</div>';
       box.innerHTML='<div class="status ok">✓ Không phát hiện lỗi cú pháp hoặc lịch đài.</div>'+previewHtml;
     }
     setStatus('✓ Không phát hiện lỗi cú pháp hoặc lịch đài.','ok');return;

@@ -8111,7 +8111,11 @@ function openCutImage(){
   modal.innerHTML=`
     <div class="ts-save-title">TỔNG KẾT NGÀY <button id="closeCrop" type="button" style="float:right;background:#fff;color:#9b1c1c;border:0;border-radius:9px;padding:4px 10px">✕</button></div>
     <div style="width:min(96vw,520px);background:#fff;border-radius:12px;padding:8px;box-sizing:border-box">
-      <img id="totalNativeImage" alt="Ảnh bảng tổng kết" draggable="false" style="display:block;width:100%;height:auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;touch-action:auto;pointer-events:auto">
+      <img id="totalNativeImage" alt="Ảnh bảng tổng kết" draggable="false" style="display:block;width:100%;height:auto;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;pointer-events:auto">
+    </div>
+    <div style="width:min(96vw,520px);box-sizing:border-box">
+      <button id="shareTotalImage" type="button" style="width:100%;min-height:46px;border:0;border-radius:10px;background:#b91c1c;color:#fff;font-size:16px;font-weight:800">Chia sẻ hoặc lưu ảnh</button>
+      <div style="font-size:12px;color:#475569;text-align:center;margin-top:6px">Chọn Zalo để gửi ảnh, hoặc chọn “Lưu hình ảnh” trong bảng chia sẻ iPhone.</div>
     </div>
     <div style="width:min(96vw,520px);background:#fff;border-radius:12px;padding:12px;box-sizing:border-box">
       <label for="totalImageNote" style="font-weight:800;color:#24344b">GHI CHÚ</label>
@@ -8124,6 +8128,20 @@ function openCutImage(){
   const ctx=source.getContext('2d');
   const LOGW=700, LOGH=470;
   source.width=1400;source.height=940;ctx.setTransform(2,0,0,2,0,0);
+  let renderedBlob=null,renderWaiter=Promise.resolve(null),displayedObjectUrl='';
+  function updateNativeImage(){
+    renderWaiter=new Promise(resolve=>source.toBlob(blob=>{
+      if(!blob){resolve(null);return;}
+      renderedBlob=blob;
+      const target=document.getElementById('totalNativeImage');
+      if(target){
+        const nextUrl=URL.createObjectURL(blob),previousUrl=displayedObjectUrl;
+        displayedObjectUrl=nextUrl;target.src=nextUrl;
+        if(previousUrl)setTimeout(()=>URL.revokeObjectURL(previousUrl),60000);
+      }
+      resolve(blob);
+    },'image/jpeg',0.88));
+  }
   function text(ctx,t,x,y,size,weight='500',align='center',fill='#111'){ctx.fillStyle=fill;ctx.font=`${weight} ${size}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif`;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(t,x,y);}
   const deity=new Image();
   deity.onload=()=>drawSource();
@@ -8169,13 +8187,29 @@ function openCutImage(){
     ctx.fillStyle='#ffffff';ctx.fillRect(432,385,235,48);
     const finalValue=Number(x.finalTotal ?? ((x.totalThu||0)+(x.old||0)));
     text(ctx,fmtK(finalValue)+'k',550,409,30,'900','center',finalValue<0?'#db202e':'#087f5b');
-    const target=document.getElementById('totalNativeImage');
-    if(target)target.src=source.toDataURL('image/png');
+    updateNativeImage();
   }
-  drawSource();
   const nativeImage=document.getElementById('totalNativeImage');
-  nativeImage.src=source.toDataURL('image/png');
   nativeImage.removeAttribute('download');
+  deity.onerror=()=>drawSource();
+  document.getElementById('shareTotalImage').addEventListener('click',async()=>{
+    const button=document.getElementById('shareTotalImage');
+    try{
+      button.disabled=true;button.textContent='ĐANG CHUẨN BỊ ẢNH...';
+      const shareBlob=renderedBlob||await renderWaiter;
+      if(!shareBlob)throw new Error('Không tạo được ảnh. Hãy đóng bảng và mở lại.');
+      const file=new File([shareBlob],'tong-ket-ngay-'+x.date+'.jpg',{type:'image/jpeg'});
+      if(typeof navigator.share==='function'&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+        await navigator.share({files:[file],title:'Tổng kết ngày',text:'Tổng kết ngày '+date});
+      }else{
+        const url=URL.createObjectURL(shareBlob),link=document.createElement('a');
+        link.href=url;link.download='tong-ket-ngay-'+x.date+'.jpg';document.body.appendChild(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+        alert('iPhone chưa hỗ trợ chia sẻ ảnh trực tiếp trong ứng dụng này. Ảnh đã được tải xuống; mở ảnh rồi chọn Chia sẻ để gửi Zalo hoặc lưu vào Ảnh.');
+      }
+    }catch(error){if(error?.name!=='AbortError')alert('Chưa chia sẻ được ảnh: '+(error?.message||error));}
+    finally{button.disabled=false;button.textContent='Chia sẻ hoặc lưu ảnh';}
+  });
   const note=document.getElementById('totalImageNote');
   const noteKey='total_image_note_'+x.date;
   try{note.value=localStorage.getItem(noteKey)||'';}catch(_){}

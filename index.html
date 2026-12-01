@@ -3777,6 +3777,9 @@ function addBet(rows,st,raw,type,p){
  }
  else if(type==="b7"){
    gross=ns.length*p*7*stations;label="BAO 7";
+  }
+  else if(type==="b8"){
+    gross=ns.length*p*8*stations;label="BAO 8";
  }
  else if(type==="b7dao"){
    // Bao 7/8 đảo: giữ cùng cơ chế đảo bao, theo đúng ký hiệu b7ld/b7ldao.
@@ -4246,7 +4249,7 @@ function parseBets(){
  // Decimal points/commas inside stakes remain untouched (0,5 is still 0.5).
  const _betSeparatorSafe=_halfPointSafe.replace(/((?:bdao|xcdao|xdao|xc|dd|da|b)[ \t]*\d+(?:[,.]\d+)?n?)[ \t]*[,.?!\-/:;"'_\\|~•]+[ \t]*(?=(?:bdao|xcdao|xdao|xc|dd|da|b)[ \t]*\d)/gim,'$1.');
  const _hyphenHalfPointSafe=_betSeparatorSafe;
- const _terminalSafeInput=_hyphenHalfPointSafe.replace(/b8lo(?=\s*\d)/gi,'b8l').split('\n').map(line=>{
+ const _terminalSafeInput=_hyphenHalfPointSafe.replace(/b8lo(?=\s*\d)/gi,'bao8').split('\n').map(line=>{
    const m=line.match(/^(.*(?:bdao|xcdao|xdao|xc|dd|da|b)\s*\d+(?:,\d+)?n?)([\s.,;:!?/\-\[\]{}#%^*+=_\\|~<>$¥€•'’"]+)$/i);
    return m ? m[1]+'.' : line;
  }).join('\n');
@@ -5312,7 +5315,7 @@ if(/^\d{4}b\d+(?:[.,]\d+)?n?\.?$/i.test(s)){
     let actual=typ==="x"?"xc":
       (typ==="xdao"||typ==="xcdao"||typ==="daoxc"||typ==="dxc")?"dao_xc":
       (typ==="dv")?"da":
-      (typ==="b7lo"||typ==="baobay"||typ==="bao7"||typ==="bao8"||typ==="b8l")?"b7":
+      (typ==="bao8"||typ==="b8l")?"b8":(typ==="b7lo"||typ==="baobay"||typ==="bao7")?"b7":
       (typ==="b7ld"||typ==="b7ldao")?"b7dao":
       (typ==="bao2"||typ==="bl2")?"b2":
       (typ==="b" || typ==="b2") ? ((nums(raw)[0]||"").length===2 ? "b2" : (nums(raw)[0]||"").length===3 ? "b3" : (nums(raw)[0]||"").length===4 ? "b4" : "dd") :
@@ -6249,7 +6252,7 @@ function resultForB(row,draw){
   // Parser tạo type b2/b3/b4 viết thường, trong khi eligibleKeys dùng B2/B3/B4.
   // Chuẩn hóa type trước khi dò để BAO 2/3/4 luôn nhận đúng kết quả.
   const t=String(row.type||"").toUpperCase();
-  if(t==="BAO 7"){
+  if(t==="BAO 7"||t==="BAO 8"){
     return b7loEntries(draw,len).filter(e=>lastN(e.value,len)===digits.padStart(len,"0"));
   }
   const keys=eligibleKeys({...row,type:t},t==="DAO BL"?"DAO BL":t);

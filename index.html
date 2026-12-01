@@ -4246,7 +4246,7 @@ function parseBets(){
  // Decimal points/commas inside stakes remain untouched (0,5 is still 0.5).
  const _betSeparatorSafe=_halfPointSafe.replace(/((?:bdao|xcdao|xdao|xc|dd|da|b)[ \t]*\d+(?:[,.]\d+)?n?)[ \t]*[,.?!\-/:;"'_\\|~•]+[ \t]*(?=(?:bdao|xcdao|xdao|xc|dd|da|b)[ \t]*\d)/gim,'$1.');
  const _hyphenHalfPointSafe=_betSeparatorSafe;
- const _terminalSafeInput=_hyphenHalfPointSafe.replace(/\bb8lo(?=\s*\d)/gi,'b8l').split('\n').map(line=>{
+ const _terminalSafeInput=_hyphenHalfPointSafe.replace(/b8lo(?=\s*\d)/gi,'b8l').split('\n').map(line=>{
    const m=line.match(/^(.*(?:bdao|xcdao|xdao|xc|dd|da|b)\s*\d+(?:,\d+)?n?)([\s.,;:!?/\-\[\]{}#%^*+=_\\|~<>$¥€•'’"]+)$/i);
    return m ? m[1]+'.' : line;
  }).join('\n');

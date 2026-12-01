@@ -4833,7 +4833,7 @@ function parseBets(){
   s=s.replace(/(\d{2,4}(?:[.\s]+\d{2,4})*)\s*bao(?![78])\s*(\d{2,}(?:[,.]\d+)?|\d+[,.]\d+)(?=n?(?:[.;\s]|$))/gi,'$1b$2');
   {
     // Keep trailing n attached to decimal stakes during strict unknown-token validation.
-    const alphaRuns=[...s.matchAll(/[A-Za-zÀ-ỹĐđ][A-Za-zÀ-ỹĐđ0-9]*(?:[,.]\d+)?n?(?![A-Za-zÀ-ỹĐđ0-9])/g)];
+    const alphaRuns=[...s.matchAll(/[A-Za-zÀ-ỹĐđ][A-Za-zÀ-ỹĐđ0-9]*(?:,\d+|\.\d+(?=n?(?:[;\s]|$)))?n?(?![A-Za-zÀ-ỹĐđ0-9])/g)];
     const validWord=/^(?:xdao|xcdao|daoxc|dxc|b7ldao|b7ld|b7lo|baobay|bao7|bao8|b8l|bao2|bl2|xcdau|xcduoi|xdau|xduoi|dau|dui|duoi|dd|xc|x|bdao|daob|dv|da|b)\d*(?:[,.]\d+)?n?$/i;
     const badRun=alphaRuns.find(m=>!validWord.test(m[0]));
     if(badRun){

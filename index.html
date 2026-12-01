@@ -11106,7 +11106,7 @@ window.addEventListener('DOMContentLoaded',function(){
   t=t.replace(/\b(mi[eề]n\s*b[aắ]c)\b/gi,'hn');
   t=t.replace(/\b(mi[eề]n\s*nam)\b/gi,'2dmn');
   t=t.replace(/\b(mi[eề]n\s*trung)\b/gi,'2dmt');
-  t=t.replace(/\b([\d]{2})\s*[.,]\s*([\d]{2})\s*b\s*(\d+(?:[,.]\d+)?)\s*n?(?=\s*[.\s]|$)/gi,(m,a,b,v)=>{
+  t=t.replace(/(?<!\d[.,])\b([\d]{2})\s*[.,]\s*([\d]{2})\s*b\s*(\d+(?:[,.]\d+)?)\s*n?(?=\s*[.\s]|$)/gi,(m,a,b,v)=>{
    // Chỉ mở rộng cặp bao 2 đơn giản; không đổi chuỗi đá hay b3/b4.
    changes.push(`${a}.${b}b${v} → ${a}b${v} + ${b}b${v}`);
    return `${a}b${v}. ${b}b${v}`;
@@ -12607,7 +12607,7 @@ function splitHeadLine(text){
 }
 window.ttSplitHeadLine=splitHeadLine;
 let busy=false;
-function applyLineBreaks(){const el=by('bets');if(!el||busy)return;const old=el.value,changed=ttSeparateJoinedBets(splitHeadLine(old));
+function applyLineBreaks(){const el=by('bets');if(!el||busy)return;const old=el.value;try{const parsed=parseBets(),guard=phoiStrictErrors(parsed);if(parsed.rows.length&&!guard.parser.length&&!guard.schedule.length)return;}catch(_){}const changed=ttSeparateJoinedBets(splitHeadLine(old));
  if(changed!==old){busy=true;el.value=changed;el.dispatchEvent(new Event('input',{bubbles:true}));busy=false;const n=by('ttSyntaxNote');if(n)n.textContent='✅ Đã tách tên đài và chèn dấu chấm giữa các lệnh. Kiểm tra phơi rồi bấm OK.';}
 }
 function attach(){

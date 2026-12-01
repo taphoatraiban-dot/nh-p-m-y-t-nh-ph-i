@@ -9372,8 +9372,18 @@ sb.auth.onAuthStateChange((event)=>{
           if(!r.ok)throw new Error('Chưa kết nối được Xprinter trên trình duyệt. Hãy chọn Xprinter và kiểm tra Wi-Fi/máy in.');
         }
       }else if(forceIOSShare){
-        if(!window.TSHIOSSharePhoi)throw new Error('Chưa tải được tính năng chia sẻ ảnh phơi.');
-        printedResult=await window.TSHIOSSharePhoi.share(text);
+        if(!window.TSHNativePrintBridge?.available()){
+          // The browser share sheet's Print option requires AirPrint. Send the receipt to Xprinter instead.
+          if(window.TSHPrinter && typeof window.TSHPrinter.sendPrint==='function'){
+            printedResult=await window.TSHPrinter.sendPrint(text,false);
+          }else{
+            r=await fetch('/print',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:body.toString()});
+            if(!r.ok)throw new Error('Không gửi được phiếu tới Xprinter. Hãy kiểm tra chế độ Xprinter và kết nối Wi-Fi/LAN.');
+          }
+        }else{
+          if(!window.TSHIOSSharePhoi)throw new Error('Chưa tải được tính năng chia sẻ ảnh phơi.');
+          printedResult=await window.TSHIOSSharePhoi.share(text);
+        }
       }else if(window.TSHPrinter && typeof window.TSHPrinter.sendPrint==='function'){
         printedResult=await window.TSHPrinter.sendPrint(text,false);
       }else{

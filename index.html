@@ -9353,9 +9353,16 @@ sb.auth.onAuthStateChange((event)=>{
         if(!window.TSHIOSSharePhoi)throw new Error('Chưa tải được bộ tạo ảnh phiếu 80 mm.');
         printedResult=await window.TSHIOSSharePhoi.share(text);
       }else if(forceNative){
-        if(!window.TSHNativePrintBridge?.available())throw new Error('Chế độ in trực tiếp chỉ hoạt động trong ứng dụng Cucun Printer dành cho iPhone. Trên trình duyệt, hãy bấm CHUYỂN SANG XPRINTER.');
-        printedResult=await window.TSHNativePrintBridge.send(text);
-        window.cuncunDirectPrintMode=null;
+        if(window.TSHNativePrintBridge?.available()){
+          printedResult=await window.TSHNativePrintBridge.send(text);
+          window.cuncunDirectPrintMode=null;
+        }else if(window.TSHPrinter && typeof window.TSHPrinter.sendPrint==='function'){
+          // On the web, route the direct-print button through the configured Xprinter bridge.
+          printedResult=await window.TSHPrinter.sendPrint(text,false);
+        }else{
+          r=await fetch('/print',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:body.toString()});
+          if(!r.ok)throw new Error('Chưa kết nối được Xprinter trên trình duyệt. Hãy chọn Xprinter và kiểm tra Wi-Fi/máy in.');
+        }
       }else if(forceIOSShare){
         if(!window.TSHIOSSharePhoi)throw new Error('Chưa tải được tính năng chia sẻ ảnh phơi.');
         printedResult=await window.TSHIOSSharePhoi.share(text);

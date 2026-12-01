@@ -11,14 +11,34 @@
   const keep = entries => entries.filter(item => stamp(item) && Date.now() - stamp(item) < RETENTION_MS && Date.now() >= stamp(item) - 60000);
   const write = entries => localStorage.setItem(KEY, JSON.stringify(keep(entries).slice(-1000)));
   function region(item) {
-    const raw = String(item.raw || item.text || '').toLowerCase();
-    const first = raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)[0] || '';
-    if (/^(hn|mb|hanoi|ha noi|2dmb|mien bac|miền bắc)\b/i.test(first)) return 'MB';
-    if (/^(2dmt|3dmt|mt|mien trung|miền trung)\b/i.test(first)) return 'MT';
-    if (/^(2dmn|3dmn|4dmn|mn|mien nam|miền nam)\b/i.test(first)) return 'MN';
-    if (/\b(hn|hanoi|ha noi|mb)\b/i.test(raw)) return 'MB';
-    if (/\b(dlak|qnam|dnang|kh|bdinh|qtri|glai|nthuan|qngai|ktum|hue|qb)\b/i.test(raw)) return 'MT';
-    return 'MN';
+    const norm=value=>String(value||'').toLocaleLowerCase('vi').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
+    const field=String(item.region||item.station||'').toUpperCase().replace(/[^A-Z]/g,'');
+    if(['MN','MNAM','NAM'].includes(field))return 'MN';
+    if(['MT','MTRUNG','TRUNG'].includes(field))return 'MT';
+    if(['MB','HN','BAC','HANOI'].includes(field))return 'MB';
+    const raw=String(item.raw||item.text||item.message||'');
+    const first=norm(raw.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean)[0]||'');
+    const compact=first.match(/^(?:2|3|4)d(mn|mt|mb)(?:\\b|$)/);
+    if(compact)return compact[1]==='mt'?'MT':compact[1]==='mb'?'MB':'MN';
+    if(/^(?:mb|bac|mien bac|hn|hanoi|ha noi)(?:\\s|$)/.test(first))return 'MB';
+    if(/^(?:mt|trung|mien trung)(?:\\s|$)/.test(first))return 'MT';
+    if(/^(?:mn|nam|mien nam)(?:\\s|$)/.test(first))return 'MN';
+    const text=norm(raw),hits=[];
+    const aliases={
+      MB:['ha noi','hanoi','mien bac','nam dinh','thai binh','hai phong','quang ninh','bac ninh','thanh hoa','nghe an','ha tinh','ha giang','lao cai','yen bai','tuyen quang','cao bang','lang son','bac giang','bac kan','thai nguyen','phu tho','vinh phuc','ha nam','ninh binh','hoa binh','son la','lai chau','dien bien','hai duong','hung yen'],
+      MT:['mien trung','da nang','dnang','quang nam','qnam','khanh hoa','kh','binh dinh','bdinh','quang tri','qtri','gia lai','glai','ninh thuan','nthuan','quang ngai','qngai','kon tum','ktum','hue','phu yen','pyen','quang binh','qbinh','dak lak','dlak','dak nong','dak nong'],
+      MN:['mien nam','tp hcm','tphcm','hcm','tph','dong thap','dthap','ca mau','cmau','tien giang','tgiang','kien giang','kgiang','ben tre','btre','vung tau','vtau','dong nai','dnai','can tho','ctho','tay ninh','tninh','an giang','agiang','vinh long','vlong','tra vinh','trvinh','binh duong','bduong','long an','lan','bac lieu','blieu','soc trang','sctrang','hau giang','hgiang','binh phuoc','bphuoc','lam dong','ldong','da lat','dalat','binh thuan','bthuan']
+    };
+    for(const [code,list] of Object.entries(aliases))for(const alias of list){
+      let pos=text.indexOf(alias);
+      while(pos>=0){
+        const end=pos+alias.length;
+        if((pos===0||text[pos-1]===' ')&&(end===text.length||text[end]===' ')){hits.push({code,index:pos,length:alias.length});break;}
+        pos=text.indexOf(alias,pos+1);
+      }
+    }
+    hits.sort((x,y)=>x.index-y.index||y.length-x.length);
+    return hits[0]?.code||'KHÁC';
   }
   const dayKey = item => {
     const t = stamp(item);
@@ -99,14 +119,14 @@
       const regions = ['MN','MT','MB'];
       const rows = entries.filter(x=>(summaryMode ? dayKey(x)===summaryDay : region(x)===activeRegion) && (!searchText || [x.customer,x.raw,x.text,x.date,dayKey(x)].some(v=>String(v||'').toLocaleLowerCase('vi').includes(searchText)))).sort((x,y)=>stamp(y)-stamp(x));
       function combinedHtml(sourceRows) {
-        const groups=new Map(),totals={MN:0,MT:0,MB:0};
+        const groups=new Map(),totals={MN:0,MT:0,MB:0,KHÁC:0};
         sourceRows.slice().sort((a,b)=>stamp(a)-stamp(b)).forEach(x=>{
           const r=region(x);totals[r]++;
           const name=String(x.customer||'Không tên').trim()||'Không tên',k=name.toLocaleLowerCase('vi');
           if(!groups.has(k))groups.set(k,{name,items:[]});groups.get(k).items.push(x);
         });
         const cards=[...groups.values()].map(g=>{
-          const counts={MN:0,MT:0,MB:0};g.items.forEach(x=>counts[region(x)]++);
+          const counts={MN:0,MT:0,MB:0,KHÁC:0};g.items.forEach(x=>counts[region(x)]++);
           const ids=g.items.map(x=>String(x.id)),copied=g.items.filter(x=>copiedIds.has(String(x.id)));
           const body=g.items.map(x=>String(x.raw||utils.message(x))).filter(Boolean).join('\n\n');
           const regionButtons=['MN','MT','MB'].filter(r=>counts[r]).map(r=>{
@@ -114,9 +134,9 @@
             return '<button type="button" data-action="copy-group-region" data-region="'+r+'" data-ids="'+escape(regionIds)+'" style="'+btn+'background:#dbeafe;color:#1e40af">📋 Copy '+r+'</button>';
           }).join('');
           const copiedButton=copied.length?'<button type="button" data-action="delete-copied" data-ids="'+escape(copied.map(x=>x.id).join(','))+'" style="'+btn+'background:#fee2e2;color:#991b1b">🗑 Xóa đã copy ('+copied.length+')</button>':'';
-          return '<article style="border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:10px;margin:7px 0"><strong>'+escape(g.name)+'</strong><small style="display:block;color:#64748b;margin:4px 0">'+g.items.length+' tin · MN '+counts.MN+' · MT '+counts.MT+' · MB '+counts.MB+' · '+(copied.length?'Đã copy '+copied.length+'/'+g.items.length:'Chưa copy')+'</small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:170px;overflow:auto;background:#f1f5f9;padding:9px;border-radius:8px;font-size:12px">'+escape(body)+'</pre><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">'+regionButtons+'<button type="button" data-action="copy-group" data-ids="'+escape(ids.join(','))+'" style="'+btn+'background:#bfdbfe;color:#1e3a8a">📋 Copy cả 3 miền</button>'+copiedButton+'</div></article>';
+          return '<article style="border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:10px;margin:7px 0"><strong>'+escape(g.name)+'</strong><small style="display:block;color:#64748b;margin:4px 0">'+g.items.length+' tin · MN '+counts.MN+' · MT '+counts.MT+' · MB '+counts.MB+(counts.KHÁC?' · Chưa rõ '+counts.KHÁC:'')+' · '+(copied.length?'Đã copy '+copied.length+'/'+g.items.length:'Chưa copy')+'</small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:170px;overflow:auto;background:#f1f5f9;padding:9px;border-radius:8px;font-size:12px">'+escape(body)+'</pre><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">'+regionButtons+'<button type="button" data-action="copy-group" data-ids="'+escape(ids.join(','))+'" style="'+btn+'background:#bfdbfe;color:#1e3a8a">📋 Copy cả 3 miền</button>'+copiedButton+'</div></article>';
         }).join('');
-        return '<div style="display:flex;align-items:center;gap:8px;margin:3px 0 8px"><b style="flex:1">TỔNG KẾT NGÀY</b><input id="summaryDay" type="date" value="'+escape(summaryDay)+'" style="max-width:145px;padding:8px;border:1px solid #cbd5e1;border-radius:9px"></div><div style="font-size:12px;background:#eff6ff;color:#1e3a8a;padding:9px;border-radius:9px;margin-bottom:8px">MN: '+totals.MN+' tin · MT: '+totals.MT+' tin · MB: '+totals.MB+' tin · Tổng: '+sourceRows.length+'</div>'+(cards||'<p style="padding:18px 12px;text-align:center;color:#64748b">Ngày này chưa có tin đã lưu.</p>');
+        return '<div style="display:flex;align-items:center;gap:8px;margin:3px 0 8px"><b style="flex:1">TỔNG KẾT NGÀY</b><input id="summaryDay" type="date" value="'+escape(summaryDay)+'" style="max-width:145px;padding:8px;border:1px solid #cbd5e1;border-radius:9px"></div><div style="font-size:12px;background:#eff6ff;color:#1e3a8a;padding:9px;border-radius:9px;margin-bottom:8px">MN: '+totals.MN+' tin · MT: '+totals.MT+' tin · MB: '+totals.MB+' tin'+(totals.KHÁC?' · Chưa rõ: '+totals.KHÁC:'')+' · Tổng: '+sourceRows.length+'</div>'+(cards||'<p style="padding:18px 12px;text-align:center;color:#64748b">Ngày này chưa có tin đã lưu.</p>');
       }
       const days = [...new Set(rows.map(dayKey))].sort().reverse();
       const btn = 'border:0;border-radius:8px;padding:10px 5px;font-size:13px;font-weight:700;min-height:40px;';

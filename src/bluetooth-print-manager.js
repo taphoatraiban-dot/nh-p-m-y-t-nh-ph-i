@@ -62,6 +62,8 @@
     const expanded = new Set();
     let activeRegion = 'MN';
     let summaryMode = false;
+    let summaryDay = currentDay();
+    const copiedIds = new Set(read().filter(x=>x.copiedAt).map(x=>String(x.id)));
     let actionsOpen = false;
     let searchText = '';
     backdrop.querySelector('#bluetoothPrintSearch')?.addEventListener('input',e=>{searchText=e.target.value.toLocaleLowerCase('vi').trim();render();});
@@ -95,22 +97,26 @@
       if (all.length !== entries.length) write(entries);
       const list = backdrop.querySelector('#bluetoothPrintList');
       const regions = ['MN','MT','MB'];
-      const rows = entries.filter(x=>(summaryMode ? dayKey(x)===currentDay() : region(x)===activeRegion) && (!searchText || [x.customer,x.raw,x.text,x.date,dayKey(x)].some(v=>String(v||'').toLocaleLowerCase('vi').includes(searchText)))).sort((x,y)=>stamp(y)-stamp(x));
+      const rows = entries.filter(x=>(summaryMode ? dayKey(x)===summaryDay : region(x)===activeRegion) && (!searchText || [x.customer,x.raw,x.text,x.date,dayKey(x)].some(v=>String(v||'').toLocaleLowerCase('vi').includes(searchText)))).sort((x,y)=>stamp(y)-stamp(x));
       function combinedHtml(sourceRows) {
-        const groups=new Map();
+        const groups=new Map(),totals={MN:0,MT:0,MB:0};
         sourceRows.slice().sort((a,b)=>stamp(a)-stamp(b)).forEach(x=>{
-          const name=String(x.customer||'Không tên').trim()||'Không tên';
-          const k=name.toLocaleLowerCase('vi');
-          if(!groups.has(k))groups.set(k,{name,items:[]});
-          groups.get(k).items.push(x);
+          const r=region(x);totals[r]++;
+          const name=String(x.customer||'Không tên').trim()||'Không tên',k=name.toLocaleLowerCase('vi');
+          if(!groups.has(k))groups.set(k,{name,items:[]});groups.get(k).items.push(x);
         });
-        if(!groups.size)return '<p style="padding:18px 12px;text-align:center;color:#64748b">Hôm nay chưa có tin đã lưu.</p>';
-        return '<div style="font-size:12px;color:#475569;margin:3px 0 8px">Gộp theo tên bảng/khách · '+currentDay().split('-').reverse().join('/')+'</div>'+[...groups.values()].map(g=>{
-          const counts={MN:0,MT:0,MB:0};g.items.forEach(x=>{counts[region(x)]++});
-          const ids=g.items.map(x=>String(x.id)).join(',');
+        const cards=[...groups.values()].map(g=>{
+          const counts={MN:0,MT:0,MB:0};g.items.forEach(x=>counts[region(x)]++);
+          const ids=g.items.map(x=>String(x.id)),copied=g.items.filter(x=>copiedIds.has(String(x.id)));
           const body=g.items.map(x=>String(x.raw||utils.message(x))).filter(Boolean).join('\n\n');
-          return '<article style="border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:10px;margin:7px 0"><strong>'+escape(g.name)+'</strong><small style="display:block;color:#64748b;margin:4px 0">'+g.items.length+' tin · MN '+counts.MN+' · MT '+counts.MT+' · MB '+counts.MB+'</small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:170px;overflow:auto;background:#f1f5f9;padding:9px;border-radius:8px;font-size:12px">'+escape(body)+'</pre><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" data-action="copy-group" data-ids="'+escape(ids)+'" style="'+btn+'background:#dbeafe;color:#1e40af">📋 Copy gộp</button><button type="button" data-action="delete-group" data-ids="'+escape(ids)+'" style="'+btn+'background:#fee2e2;color:#991b1b">🗑 Xóa tin</button></div></article>';
+          const regionButtons=['MN','MT','MB'].filter(r=>counts[r]).map(r=>{
+            const regionIds=g.items.filter(x=>region(x)===r).map(x=>String(x.id)).join(',');
+            return '<button type="button" data-action="copy-group-region" data-region="'+r+'" data-ids="'+escape(regionIds)+'" style="'+btn+'background:#dbeafe;color:#1e40af">📋 Copy '+r+'</button>';
+          }).join('');
+          const copiedButton=copied.length?'<button type="button" data-action="delete-copied" data-ids="'+escape(copied.map(x=>x.id).join(','))+'" style="'+btn+'background:#fee2e2;color:#991b1b">🗑 Xóa đã copy ('+copied.length+')</button>':'';
+          return '<article style="border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:10px;margin:7px 0"><strong>'+escape(g.name)+'</strong><small style="display:block;color:#64748b;margin:4px 0">'+g.items.length+' tin · MN '+counts.MN+' · MT '+counts.MT+' · MB '+counts.MB+' · '+(copied.length?'Đã copy '+copied.length+'/'+g.items.length:'Chưa copy')+'</small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:170px;overflow:auto;background:#f1f5f9;padding:9px;border-radius:8px;font-size:12px">'+escape(body)+'</pre><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">'+regionButtons+'<button type="button" data-action="copy-group" data-ids="'+escape(ids.join(','))+'" style="'+btn+'background:#bfdbfe;color:#1e3a8a">📋 Copy cả 3 miền</button>'+copiedButton+'</div></article>';
         }).join('');
+        return '<div style="display:flex;align-items:center;gap:8px;margin:3px 0 8px"><b style="flex:1">TỔNG KẾT NGÀY</b><input id="summaryDay" type="date" value="'+escape(summaryDay)+'" style="max-width:145px;padding:8px;border:1px solid #cbd5e1;border-radius:9px"></div><div style="font-size:12px;background:#eff6ff;color:#1e3a8a;padding:9px;border-radius:9px;margin-bottom:8px">MN: '+totals.MN+' tin · MT: '+totals.MT+' tin · MB: '+totals.MB+' tin · Tổng: '+sourceRows.length+'</div>'+(cards||'<p style="padding:18px 12px;text-align:center;color:#64748b">Ngày này chưa có tin đã lưu.</p>');
       }
       const days = [...new Set(rows.map(dayKey))].sort().reverse();
       const btn = 'border:0;border-radius:8px;padding:10px 5px;font-size:13px;font-weight:700;min-height:40px;';
@@ -142,6 +148,7 @@
               '<button type="button" data-action="delete" style="'+btn+'background:#fee2e2;color:#991b1b">🗑 Xóa</button></div></article>').join(''))+'</div>';
         }).join(''):'<p style="padding:18px 12px;text-align:center;color:#64748b">'+(searchText?'Không tìm thấy phơi phù hợp.':'Chưa có phơi '+activeRegion+'.')+'</p>');
     }
+    backdrop.querySelector('section')?.addEventListener('change',event=>{if(event.target?.id==='summaryDay'){summaryDay=event.target.value||currentDay();render();}});
     backdrop.addEventListener('click', async event => {
       const button = event.target.closest('[data-action]');
       if (!button || !backdrop.contains(button)) return;
@@ -171,16 +178,16 @@
           summaryMode=false; activeRegion=button.dataset.region; render();
         } else if (action === 'summary') {
           summaryMode=true; render();
-        } else if (action === 'copy-group') {
+        } else if (action === 'copy-group' || action === 'copy-group-region') {
           const ids=(button.dataset.ids||'').split(',');const targets=entries.filter(x=>ids.includes(String(x.id))).sort((a,b)=>stamp(a)-stamp(b));
           if(!targets.length){notify('Nhóm này không còn tin để sao chép.');return;}
           await copyToClipboard(targets.map(x=>String(x.raw||utils.message(x))).join('\n\n'));
-          notify('Đã sao chép gộp '+targets.length+' tin. Mở Telegram và DÁN.');
-        } else if (action === 'delete-group') {
-          const ids=(button.dataset.ids||'').split(',');const targets=entries.filter(x=>ids.includes(String(x.id)));
+          targets.forEach(x=>{copiedIds.add(String(x.id));x.copiedAt=Date.now()});write(entries);render();notify('Đã sao chép '+targets.length+' tin'+(button.dataset.region?' '+button.dataset.region:'')+'.');
+        } else if (action === 'delete-copied') {
+          const ids=(button.dataset.ids||'').split(',');const targets=entries.filter(x=>ids.includes(String(x.id))&&copiedIds.has(String(x.id)));
           if(!targets.length)return;
-          if(!await askDelete('Xóa '+targets.length+' tin đã gộp của bảng này? Không thể hoàn tác.'))return;
-          const remove=new Set(targets.map(x=>String(x.id)));write(entries.filter(x=>!remove.has(String(x.id))));targets.forEach(x=>selected.delete(String(x.id)));render();
+          if(!await askDelete('Xóa '+targets.length+' tin đã sao chép? Không thể hoàn tác.'))return;
+          const remove=new Set(targets.map(x=>String(x.id)));write(entries.filter(x=>!remove.has(String(x.id))));targets.forEach(x=>{copiedIds.delete(String(x.id));selected.delete(String(x.id))});render();notify('Đã xóa '+targets.length+' tin đã sao chép.');
         } else if (action === 'toggle-actions') {
           actionsOpen=!actionsOpen; render();
         } else if (action === 'toggle-day') {

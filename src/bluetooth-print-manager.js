@@ -61,6 +61,7 @@
     const selected = new Set();
     const expanded = new Set();
     let activeRegion = 'MN';
+    let summaryMode = false;
     let actionsOpen = false;
     let searchText = '';
     backdrop.querySelector('#bluetoothPrintSearch')?.addEventListener('input',e=>{searchText=e.target.value.toLocaleLowerCase('vi').trim();render();});
@@ -94,13 +95,29 @@
       if (all.length !== entries.length) write(entries);
       const list = backdrop.querySelector('#bluetoothPrintList');
       const regions = ['MN','MT','MB'];
-      const rows = entries.filter(x=>region(x)===activeRegion && (!searchText || [x.customer,x.raw,x.text,x.date,dayKey(x)].some(v=>String(v||'').toLocaleLowerCase('vi').includes(searchText)))).sort((x,y)=>stamp(y)-stamp(x));
+      const rows = entries.filter(x=>(summaryMode ? dayKey(x)===currentDay() : region(x)===activeRegion) && (!searchText || [x.customer,x.raw,x.text,x.date,dayKey(x)].some(v=>String(v||'').toLocaleLowerCase('vi').includes(searchText)))).sort((x,y)=>stamp(y)-stamp(x));
+      function combinedHtml(sourceRows) {
+        const groups=new Map();
+        sourceRows.slice().sort((a,b)=>stamp(a)-stamp(b)).forEach(x=>{
+          const name=String(x.customer||'Không tên').trim()||'Không tên';
+          const k=name.toLocaleLowerCase('vi');
+          if(!groups.has(k))groups.set(k,{name,items:[]});
+          groups.get(k).items.push(x);
+        });
+        if(!groups.size)return '<p style="padding:18px 12px;text-align:center;color:#64748b">Hôm nay chưa có tin đã lưu.</p>';
+        return '<div style="font-size:12px;color:#475569;margin:3px 0 8px">Gộp theo tên bảng/khách · '+currentDay().split('-').reverse().join('/')+'</div>'+[...groups.values()].map(g=>{
+          const counts={MN:0,MT:0,MB:0};g.items.forEach(x=>{counts[region(x)]++});
+          const ids=g.items.map(x=>String(x.id)).join(',');
+          const body=g.items.map(x=>String(x.raw||utils.message(x))).filter(Boolean).join('\n\n');
+          return '<article style="border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:10px;margin:7px 0"><strong>'+escape(g.name)+'</strong><small style="display:block;color:#64748b;margin:4px 0">'+g.items.length+' tin · MN '+counts.MN+' · MT '+counts.MT+' · MB '+counts.MB+'</small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:170px;overflow:auto;background:#f1f5f9;padding:9px;border-radius:8px;font-size:12px">'+escape(body)+'</pre><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" data-action="copy-group" data-ids="'+escape(ids)+'" style="'+btn+'background:#dbeafe;color:#1e40af">📋 Copy gộp</button><button type="button" data-action="delete-group" data-ids="'+escape(ids)+'" style="'+btn+'background:#fee2e2;color:#991b1b">🗑 Xóa tin</button></div></article>';
+        }).join('');
+      }
       const days = [...new Set(rows.map(dayKey))].sort().reverse();
       const btn = 'border:0;border-radius:8px;padding:10px 5px;font-size:13px;font-weight:700;min-height:40px;';
       list.innerHTML =
-        '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px">'+regions.map(reg=>
+        '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px">'+regions.map(reg=>
           '<button type="button" data-action="region" data-region="'+reg+'" style="'+btn+'background:'+(reg===activeRegion?'#1d4ed8':'#e2e8f0')+';color:'+(reg===activeRegion?'#fff':'#334155')+'">'+reg+' ('+entries.filter(x=>region(x)===reg).length+')</button>'
-        ).join('')+'</div>'+
+        ).join('')+'<button type="button" data-action="summary" style="'+btn+'background:'+(summaryMode?'#1d4ed8':'#e2e8f0')+';color:'+(summaryMode?'#fff':'#334155')+'">📊 GỘP 3 ĐÀI</button></div>'+
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><span style="font-size:12px;color:#166534">☁ Sao lưu đám mây</span><button type="button" data-action="sync-now" style="'+btn+'background:#dbeafe;color:#1e40af;padding:8px 12px">↻ ĐỒNG BỘ NGAY</button></div>'+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><span style="font-size:12px;color:#475569">'+selected.size+' tin đã chọn · Lưu 24 giờ</span><button type="button" data-action="toggle-actions" style="'+btn+'background:#dbeafe;color:#1e40af;padding:8px 12px">'+(actionsOpen?'✕':'•••')+'</button></div>'+
         (actionsOpen?'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:10px">'+
           '<button data-action="select-region" style="'+btn+'background:#dbeafe">☑ Chọn tất cả</button>'+
@@ -109,7 +126,7 @@
           '<button data-action="copy-selected" style="'+btn+'background:#bfdbfe;color:#1e3a8a">📋 Copy đã chọn</button>'+
           '<button data-action="delete-selected" style="'+btn+'background:#ffedd5;color:#9a3412">🗑 Xóa đã chọn</button>'+
           '<button data-action="delete-region" style="'+btn+'background:#fee2e2;color:#991b1b">🗑 Xóa tất cả</button></div>':'')+
-        (days.length?days.map(day=>{
+        (summaryMode ? combinedHtml(rows) : days.length?days.map(day=>{
           const group=rows.filter(x=>dayKey(x)===day);
           const key=activeRegion+'-'+day;
           const closed=dayClosed.has(key)||day!==currentDay()&&!expanded.has(key);
@@ -151,7 +168,19 @@
             notify('Đã đồng bộ phơi. Tự đồng bộ trong phiên đăng nhập này.');
           } finally { button.disabled=false; button.textContent='↻ ĐỒNG BỘ NGAY'; }
         } else if (action === 'region') {
-          activeRegion=button.dataset.region; render();
+          summaryMode=false; activeRegion=button.dataset.region; render();
+        } else if (action === 'summary') {
+          summaryMode=true; render();
+        } else if (action === 'copy-group') {
+          const ids=(button.dataset.ids||'').split(',');const targets=entries.filter(x=>ids.includes(String(x.id))).sort((a,b)=>stamp(a)-stamp(b));
+          if(!targets.length){notify('Nhóm này không còn tin để sao chép.');return;}
+          await copyToClipboard(targets.map(x=>String(x.raw||utils.message(x))).join('\n\n'));
+          notify('Đã sao chép gộp '+targets.length+' tin. Mở Telegram và DÁN.');
+        } else if (action === 'delete-group') {
+          const ids=(button.dataset.ids||'').split(',');const targets=entries.filter(x=>ids.includes(String(x.id)));
+          if(!targets.length)return;
+          if(!await askDelete('Xóa '+targets.length+' tin đã gộp của bảng này? Không thể hoàn tác.'))return;
+          const remove=new Set(targets.map(x=>String(x.id)));write(entries.filter(x=>!remove.has(String(x.id))));targets.forEach(x=>selected.delete(String(x.id)));render();
         } else if (action === 'toggle-actions') {
           actionsOpen=!actionsOpen; render();
         } else if (action === 'toggle-day') {

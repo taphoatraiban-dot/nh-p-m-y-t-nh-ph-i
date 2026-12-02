@@ -4,6 +4,7 @@
 (function(root){
  'use strict';
  const KEY='TSH_PRINT_HISTORY_V1';
+ const LOCAL_DELETED_KEY='TSH_PRINT_HISTORY_DELETED_V1';
  function toCloud(row){
    if(!row||typeof row.id!=='string'||!row.id.trim()||!Number.isFinite(Number(row.createdAt))||Number(row.createdAt)<=0)return null;
    const date=new Date(Number(row.createdAt));
@@ -43,7 +44,15 @@
        const fresh=rows.filter(x=>!ids.has(x.id)&&!deleted.has(x.id)&&!latestDeleted.has(x.id)).map(toLocal);
        if(fresh.length)write(existing.concat(fresh));
      },
-     readDeletedIds:()=>ledger.deletedIds(),
+     readDeletedIds:async()=>{
+       const ids=await ledger.deletedIds();
+       try{
+         const saved=JSON.parse(storage.getItem(LOCAL_DELETED_KEY)||'{}'),cutoff=Date.now()-48*60*60*1000;
+         if(saved&&typeof saved==='object'&&!Array.isArray(saved))
+           Object.entries(saved).forEach(([id,time])=>{if(Number(time)>cutoff)ids.push(id);});
+       }catch{}
+       return [...new Set(ids)];
+     },
      onReceiptDeletedLocal:id=>ledger.markDeleted(id)
    });
    return {

@@ -154,11 +154,11 @@
           const items=sourceRows.filter(x=>region(x)===r).slice().sort((a,b)=>stamp(a)-stamp(b));
           const ids=items.map(x=>String(x.id));
           const copied=items.filter(x=>copiedIds.has(String(x.id)));
-          const slipCards=items.map((x,index)=>'<div data-id="'+escape(x.id)+'" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin:6px 0;background:#fff"><small style="display:block;color:#64748b;margin-bottom:5px">Phôi '+(index+1)+'</small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:170px;overflow:auto;background:#f1f5f9;padding:8px;border-radius:7px;font-size:12px">'+escape(cleanSlipText(x.raw||utils.message(x)))+'</pre><div style="display:grid;grid-template-columns:1fr;gap:6px"><button type="button" data-action="edit" style="'+btn+'background:#fef3c7;color:#92400e">✏️ Sửa</button></div></div>').join('');
+          const slipCards=items.map((x,index)=>'<div data-id="'+escape(x.id)+'" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin:6px 0;background:#fff"><small style="display:block;color:#64748b;margin-bottom:5px">Phôi '+(index+1)+'</small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:170px;overflow:auto;background:#f1f5f9;padding:8px;border-radius:7px;font-size:12px">'+escape(cleanSlipText(x.raw||utils.message(x)))+'</pre></div>').join('');
           const deleteCopied=copied.length
             ?'<button type="button" data-action="delete-copied" data-ids="'+escape(copied.map(x=>x.id).join(','))+'" style="'+btn+'background:#fee2e2;color:#991b1b">🗑 Xóa đã copy ('+copied.length+')</button>'
             :'';
-          return '<article style="border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:10px;margin:7px 0"><strong>'+labels[r]+'</strong><small style="display:block;color:#64748b;margin:4px 0">'+items.length+' phôi · '+(copied.length?'Đã copy '+copied.length+'/'+items.length:'Chưa copy')+'</small>'+slipCards+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"><button type="button" data-action="copy-group-region" data-region="'+r+'" data-ids="'+escape(ids.join(','))+'" style="'+btn+'background:#dbeafe;color:#1e40af">📋 Copy '+labels[r]+'</button>'+deleteCopied+'</div></article>';
+          return '<article data-region-card="'+r+'" style="border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:10px;margin:7px 0"><strong>'+labels[r]+'</strong><small style="display:block;color:#64748b;margin:4px 0">'+items.length+' phôi · '+(copied.length?'Đã copy '+copied.length+'/'+items.length:'Chưa copy')+'</small>'+slipCards+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"><button type="button" data-action="copy-group-region" data-region="'+r+'" data-ids="'+escape(ids.join(','))+'" style="'+btn+'background:#dbeafe;color:#1e40af">📋 Copy '+labels[r]+'</button>'+deleteCopied+'<button type="button" data-action="edit-region" data-region="'+r+'" style="'+btn+'background:#fef3c7;color:#92400e">✏️ Sửa cả miền</button></div></article>';
         }).join('');
         const allIds=sourceRows.map(x=>String(x.id));
         const copyAll=allIds.length?'<button type="button" data-action="copy-group" data-ids="'+escape(allIds.join(','))+'" style="'+btn+'background:#bfdbfe;color:#1e3a8a;width:100%;margin:0 0 8px">📋 Copy tất cả phôi trong ngày</button>':'';
@@ -260,6 +260,40 @@
           write(entries.filter(x=>!ids.has(String(x.id))));
           markDeleted([...ids]);
           ids.forEach(id=>selected.delete(id));render();
+        } else if (action === 'edit-region') {
+          const regionCode=button.dataset.region;
+          const card=backdrop.querySelector('[data-region-card="'+regionCode+'"]');
+          if(!card)return;
+          const slips=[...card.querySelectorAll('[data-id]')];
+          slips.forEach(slip=>{
+            const row=entries.find(x=>String(x.id)===String(slip.dataset.id));
+            const pre=slip.querySelector('pre');
+            if(!row||!pre)return;
+            const editor=document.createElement('textarea');
+            editor.setAttribute('aria-label','Sửa nội dung phôi');
+            editor.style.cssText='width:100%;min-height:120px;font-size:16px;padding:10px;border:2px solid #2563eb;border-radius:8px;box-sizing:border-box';
+            editor.value=cleanSlipText(row.raw||utils.message(row));
+            pre.replaceWith(editor);
+          });
+          const actions=button.parentElement;
+          if(actions)actions.innerHTML='<button type="button" data-action="save-region" data-region="'+regionCode+'" style="padding:12px;background:#16a34a;color:white;border-radius:8px;font-weight:800">💾 Lưu sửa</button><button type="button" data-action="cancel-region-edit" style="padding:12px;background:#e2e8f0;border-radius:8px">Hủy</button>';
+        } else if (action === 'save-region') {
+          const regionCode=button.dataset.region;
+          const card=backdrop.querySelector('[data-region-card="'+regionCode+'"]');
+          const slips=[...(card?.querySelectorAll('[data-id]')||[])];
+          if(!slips.length)return;
+          const updates=[];
+          for(const slip of slips){
+            const value=cleanSlipText(slip.querySelector('textarea')?.value||'').trim();
+            if(!value){notify('Nội dung phôi không được để trống.');return;}
+            const row=entries.find(x=>String(x.id)===String(slip.dataset.id));
+            if(row)updates.push({row,value});
+          }
+          updates.forEach(({row,value})=>{row.raw=value;row.editedAt=Date.now();});
+          write(entries);render();
+          notify('Đã lưu sửa '+updates.length+' phôi '+(regionCode==='MN'?'Miền Nam':regionCode==='MT'?'Miền Trung':regionCode==='MB'?'Miền Bắc':'chưa rõ miền')+'.');
+        } else if (action === 'cancel-region-edit') {
+          render();
         } else if (action === 'edit' && item) {
           const article=button.closest('[data-id]');
           const pre=article?.querySelector('pre');

@@ -7270,6 +7270,7 @@ function openStatistics(){
   if(monthInput)monthInput.value=monthValue;
   const render=()=>{
     const body=document.getElementById('statsBody'); if(!body)return;
+    const sum=(items,selector)=>items.reduce((total,item)=>total+(Number(selector(item))||0),0);
     const all=readMonthlyStats();
     const today=new Date();today.setHours(0,0,0,0);
     const isoDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');

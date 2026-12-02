@@ -15425,6 +15425,11 @@ body:not([data-admin="true"]) #appDrawer .cuncun-group .drawer-section[hidden]{d
 body:not([data-admin="true"]) #appDrawer .cuncun-group[hidden]{display:none!important;visibility:hidden!important}
 </style>
 <style id="hide-customer-drawer-menu-v1">body #appDrawer .cuncun-group .drawer-section.customers{display:none!important;visibility:hidden!important}</style>
+<style id="hide-print-actions-standard-v1">
+body:not([data-edition="pro"]) #tshPrintActionGrid #printPhoiDirect,
+body:not([data-edition="pro"]) #tshPrintActionGrid #savePhoiNoPrint,
+body:not([data-edition="pro"]) #tshPrintActionGrid #openBluetoothPrintManager{display:none!important;visibility:hidden!important}
+</style>
 </html>
 
 <!-- Customer statistics mobile layout refresh -->

@@ -4203,7 +4203,7 @@ function parseBets(){
    }).join('\n')
    // Compact đá shorthand: 6867d05 and 6867d0,5 both mean 6867da0,5.
    // Apply only to the parser copy, after confirming a number group and exact half-point stake.
-   .replace(/(\\d{2,})[ \\t]*d[ \\t]*(?:05|0[,.]5)(?=n?(?:[.;\\s]|$))/gi,'$1da0,5');
+   .replace(/(\d{2,})[ \t]*d[ \t]*(?:05|0[,.]5)(?=n?(?:[.;\s]|$))/gi,'$1da0,5');
  // LOCK 07/11: a hyphen in DA explicitly separates two-digit numbers.
  // Never silently split a malformed six-digit segment into three pairs.
  const _badDaGroups=[];

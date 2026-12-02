@@ -7303,7 +7303,7 @@ function openStatistics(){
     const data=all.filter(v=>String(v.date||'').slice(0,10)>=startKey&&String(v.date||'').slice(0,10)<=endKey);
     const previousData=all.filter(v=>String(v.date||'').slice(0,10)>=previousStartKey&&String(v.date||'').slice(0,10)<=previousEndKey);
     const periodNote=document.getElementById('statsPeriodNote');
-    if(periodNote)periodNote.textContent='Kỳ: '+periodTitle+' · '+startKey.split('-').reverse().join('/')+'–'+endKey.split('-').reverse().join('/')+' · So với kỳ liền trước. Thu/Bù không cộng số dư CŨ.';
+    if(periodNote)periodNote.textContent=periodTitle+' · '+startKey.split('-').reverse().join('/')+' đến '+endKey.split('-').reverse().join('/')+' · Không gồm số dư cũ.';
     const names=[...new Set([...Object.keys(window.v3Customers||{}),...Object.keys(typeof v3Customers==='object'?v3Customers:{}),...data.map(v=>v.name)].filter(Boolean))];
     if(!selectedCustomer||!names.includes(selectedCustomer))selectedCustomer=names[0]||'';
     if(!names.length){body.innerHTML='<div class="stats-empty">Chưa có dữ liệu thống kê.</div>';return;}

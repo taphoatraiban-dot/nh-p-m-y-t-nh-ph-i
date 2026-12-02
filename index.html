@@ -10360,8 +10360,12 @@ window.addEventListener('DOMContentLoaded',function(){
    const head=[...box.children].find(x=>/TOP 10 SỐ LỚN NHẤT/.test(norm(x.textContent)))||box.firstElementChild;
    if(!head)return;
    head.classList.add('tsh-top10-head');
-   
-   head.addEventListener('click',()=>box.classList.toggle('tsh-top10-collapsed'));
+   box.classList.add('tsh-top10-collapsed');
+   const toggle=document.createElement('button');
+   toggle.type='button';toggle.className='tsh-top10-toggle';toggle.setAttribute('aria-controls','top10Bottom');
+   const syncToggle=()=>{const collapsed=box.classList.contains('tsh-top10-collapsed');toggle.textContent=collapsed?'▼ XEM TOP 10':'▲ ẨN TOP 10';toggle.setAttribute('aria-expanded',String(!collapsed));};
+   toggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();box.classList.toggle('tsh-top10-collapsed');syncToggle();});
+   head.appendChild(toggle);syncToggle();
  }
  function setupDates(){
    const candidates=[...document.querySelectorAll('div,section')];
@@ -15447,6 +15451,11 @@ body:not([data-admin="true"]) #syntaxGuideEntry #appEditionBadge{display:none!im
 #top10Bottom .top10-rank-row>b{color:#111827;font-size:15px}
 #top10Bottom .top10-rank-gross{text-align:right;color:#047857;font-weight:900;white-space:nowrap}
 @media(max-width:380px){#top10Bottom .top10-rank-head,#top10Bottom .top10-rank-row{grid-template-columns:38px minmax(40px,1fr) minmax(70px,auto);gap:5px}}
+</style>
+<style id="top10-explicit-visibility-control-v1">
+#top10Bottom .tsh-top10-head{cursor:default!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:center!important;gap:8px!important}
+#top10Bottom .tsh-top10-toggle{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:38px!important;padding:7px 12px!important;border:1px solid #93c5fd!important;border-radius:10px!important;background:#eff6ff!important;color:#1d4ed8!important;font-size:12px!important;font-weight:900!important;cursor:pointer!important;touch-action:manipulation!important}
+#top10Bottom .tsh-top10-toggle:active{background:#dbeafe!important}
 </style>
 </html>
 

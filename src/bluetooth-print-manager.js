@@ -27,7 +27,7 @@
     .replace(/\\r\\n/g,'\n').replace(/\\n/g,'\n').replace(/\\r/g,'\n');
   function region(item) {
     const norm=value=>String(value||'').toLocaleLowerCase('vi').normalize('NFD')
-      .replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')
+      .replace(/[\u0300-\u036f]/g,'').replace(/[đ₫]/g,'d')
       .replace(/[^a-z0-9]+/g,' ').trim();
     const field=norm(item.region||item.station||'');
     if(/^(?:mn|mien nam|nam)$/.test(field))return 'MN';

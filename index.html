@@ -9139,15 +9139,18 @@ sb.auth.onAuthStateChange((event)=>{
     const x=(typeof lastSummary==='object'&&lastSummary)?lastSummary:null;
     return x?{totalGross:Number(x.totalGross)||0,totalWin:Number(x.totalWin)||0,totalThu:Number(x.totalThu)||0,finalTotal:Number(x.finalTotal)||0}:null;
   }
-  function savePrinted(text,raw){
+  function savePrinted(text,raw,saveOnly=false){
     const date=document.getElementById('date')?.value||'';
     const customer=document.getElementById('customerSelect')?.value||'';
     const key=fingerprint(date,customer,text), a=read();
     let x=a.find(v=>v.key===key);
-    if(x){x.printCount=(Number(x.printCount)||1)+1;x.lastPrintedAt=Date.now();}
-    else{
+    if(x){
+      if(saveOnly){x.text=text;x.raw=raw||x.raw||'';x.printStatus='saved_no_print';}
+      else{x.printCount=(Number(x.printCount)||1)+1;x.lastPrintedAt=Date.now();}
+    }else{
       const sm=currentSummary();
-      x={id:'p'+Date.now()+'_'+Math.random().toString(36).slice(2,7),key,date,customer,text,raw:raw||'',printCount:1,createdAt:Date.now(),lastPrintedAt:Date.now(),selected:true,summary:sm};
+      x={id:'p'+Date.now()+'_'+Math.random().toString(36).slice(2,7),key,date,customer,text,raw:raw||'',printCount:saveOnly?0:1,createdAt:Date.now(),lastPrintedAt:saveOnly?null:Date.now(),selected:true,summary:sm};
+      if(saveOnly)x.printStatus='saved_no_print';
       a.push(x);
     }
     write(a);
@@ -9296,6 +9299,15 @@ sb.auth.onAuthStateChange((event)=>{
       },
       totalLabel:balance>=0?'TỔNG THU':'TỔNG BÙ',code
     });
+    if(saveOnly){
+      try{
+        savePrinted(receipt,rawText,true);
+        alert('ĐÃ LƯU PHÔI – KHÔNG IN\\nKhách: '+customer+'\\nNgày: '+date+'\\nĐã lưu vào Quản lý in trên thiết bị. Không gửi lệnh in.');
+      }catch(saveError){
+        alert('Không lưu được phôi: '+(saveError?.message||saveError));
+      }
+      return;
+    }
     let text=receipt;
     // Only a server-issued, persisted verification token may be printed as a valid QR.
     if(true){
@@ -9310,16 +9322,6 @@ sb.auth.onAuthStateChange((event)=>{
         });
         const issued=await issueResponse.json();
         if(!issueResponse.ok||!issued.token||!issued.receipt_code)throw new Error('Máy chủ chưa cấp được QR ('+(issued.error||issueResponse.status)+').');
-        if(saveOnly){
-          // Issue the same immutable server receipt for QR management, but never contact any printer.
-          receiptData.code=issued.receipt_code;
-          const savedText='[[TABLE80]]'+JSON.stringify(receiptData);
-          const entry=savePrinted(savedText,rawText);
-          const all=read(),stored=all.find(x=>x.id===entry.id);
-          if(stored){stored.printStatus='saved_no_print';stored.printCount=0;stored.lastPrintedAt=null;write(all);}
-          alert('ĐÃ LƯU PHƠI – KHÔNG IN\nKhách: '+customer+'\nNgày: '+date+'\nMã: '+issued.receipt_code+'\nĐã lưu lên hệ thống QR và lịch sử trên thiết bị. Không gửi lệnh in.');
-          return;
-        }
         const qrLib=await import('https://esm.sh/qrcode@1.5.4?bundle');
         const createQr=qrLib.create||qrLib.default?.create;
         if(typeof createQr!=='function')throw new Error('Thư viện QR chưa sẵn sàng.');

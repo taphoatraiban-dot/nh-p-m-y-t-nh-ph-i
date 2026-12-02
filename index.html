@@ -11611,28 +11611,6 @@ function show(pg){page=pg;document.querySelectorAll('#mbApp .mb-panel').forEach(
 function setup(){if(!$('mbOpen'))return;$('mbNav').innerHTML=names.map(([id,name])=>`<button type="button" data-page="${id}">${name}</button>`).join('');$('mbNav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)show(b.dataset.page)});$('mbOpen').addEventListener('click',()=>{$('mbApp').classList.add('mb-visible');$('mbApp').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';show('calc')});$('mbClose').addEventListener('click',()=>{$('mbApp').classList.remove('mb-visible');$('mbApp').setAttribute('aria-hidden','true');document.body.style.overflow='';});$('mbDate').value=$('mbDebtDate').value=new Date().toLocaleDateString('en-CA');$('mbPriceGroup').onchange=renderPrices;$('mbPriceProfile').onchange=()=>{selected=$('mbPriceProfile').value;renderPrices()};$('mbAddProfile').onclick=()=>{const group=$('mbPriceGroup').value;const name=prompt('Tên bảng giá MB mới:');if(!name?.trim())return;const id='mb'+Date.now();state.profiles.push({id,name:name.trim(),group,rates:{}});selected=id;save();renderPrices()};$('mbCloneProfile').onclick=()=>{const p=profile();if(!p)return;const id='mb'+Date.now();state.profiles.push({...JSON.parse(JSON.stringify(p)),id,name:p.name+' (sao chép)'});selected=id;save();renderPrices()};$('mbDeleteProfile').onclick=()=>{const p=profile();if(!p||state.profiles.filter(x=>x.group===p.group).length<2){alert('Cần giữ ít nhất một bảng mỗi nhóm.');return}if(!confirm('Xóa bảng giá '+p.name+'?'))return;state.profiles=state.profiles.filter(x=>x.id!==p.id);selected=state.profiles.find(x=>x.group===p.group).id;save();renderPrices()};$('mbSavePrice').onclick=savePrice;$('mbCalculate').onclick=calculate;$('mbSaveSlip').onclick=()=>storeText('slips');$('mbSaveMessage').onclick=()=>storeText('messages');$('mbClearSlips').onclick=()=>clearItems('slips');$('mbClearMessages').onclick=()=>clearItems('messages');$('mbAddDebt').onclick=addDebt;$('mbDemoStake').oninput=updateDemo;$('mbDemoFactor').onchange=updateDemo;$('mbGuideNorth').onclick=()=>renderGuide('north');$('mbGuideSouth').onclick=()=>renderGuide('south');$('mbPrint').onclick=()=>{const content=$('mbBets').value.trim();if(!content)return alert('Chưa có phơi MB để in');const w=window.open('','_blank');if(!w)return alert('Trình duyệt chặn cửa sổ in');w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Phơi MB</title><style>body{font-family:Arial,sans-serif;margin:12px}pre{white-space:pre-wrap}</style></head><body><h3>PHIẾU MIỀN BẮC (IN THỬ)</h3><pre>'+esc(content)+'</pre>
 <style id="hide-guide-key-menu-v1">.drawer-section.guide-menu,.drawer-section.key-menu,.guide-menu,.key-menu{display:none!important}</style>
 </body>
-<style id="hide-guide-key-menu-v2">
-#appDrawer .cuncun-group .drawer-section.guide-menu,
-#appDrawer .cuncun-group .drawer-section.key-menu,
-#appDrawer .drawer-section.guide-menu,
-#appDrawer .drawer-section.key-menu{display:none!important;visibility:hidden!important}
-</style>
-<script id="hide-guide-key-menu-runtime-v2">
-(function(){
- function hideGuideAndKey(){
-  var drawer=document.getElementById('appDrawer');if(!drawer)return;
-  drawer.querySelectorAll('.drawer-section.guide-menu,.drawer-section.key-menu').forEach(function(section){
-   if(section.style.getPropertyValue('display')!=='none'||section.style.getPropertyPriority('display')!=='important')section.style.setProperty('display','none','important');
-   section.hidden=true;
-   section.setAttribute('aria-hidden','true');
-  });
- }
- hideGuideAndKey();
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hideGuideAndKey);
- new MutationObserver(hideGuideAndKey).observe(document.documentElement,{childList:true,subtree:true});
-})();
-</script>
-
 </html>');w.document.close();w.focus();w.print()};renderPrices();updateDemo();show('calc')}
 function renderPrices(){let group=$('mbPriceGroup').value;let ps=state.profiles.filter(x=>x.group===group);if(!ps.some(x=>x.id===selected))selected=ps[0]?.id;$('mbPriceProfile').innerHTML=ps.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('mbPriceProfile').value=selected;const p=profile();$('mbPriceFields').innerHTML=categories.map(([id,name,def])=>{const r=effective(p,id);return `<div class="mb-card" data-rate="${id}"><b>${name}</b><div class="mb-grid"><div><label>Đơn vị</label><select class="mb-rate-unit"><option value="point" ${ (r.unit||def)==='point'?'selected':''}>Điểm</option><option value="money" ${(r.unit||def)==='money'?'selected':''}>Tiền</option></select></div><div><label>Giá thu (đ/điểm hoặc hệ số)</label><input class="mb-rate-price" inputmode="decimal" value="${esc(r.price??'')}"></div><div><label>Thưởng (đ/điểm hoặc hệ số)</label><input class="mb-rate-reward" inputmode="decimal" value="${esc(r.reward??'')}"></div></div></div>`}).join('');$('mbCalcPrice').innerHTML=state.profiles.filter(x=>x.group==='customer').map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}
 function savePrice(){const p=profile();if(!p)return;const rates={};for(const el of document.querySelectorAll('#mbPriceFields [data-rate]')){const id=el.dataset.rate;const price=el.querySelector('.mb-rate-price').value.trim().replace(',','.');const reward=el.querySelector('.mb-rate-reward').value.trim().replace(',','.');if([price,reward].some(x=>x!==''&&(!Number.isFinite(Number(x))||Number(x)<0)))return alert('Giá không hợp lệ: '+id);rates[id]={unit:el.querySelector('.mb-rate-unit').value,price,reward}}p.rates=rates;save();alert('Đã lưu bảng giá MB: '+p.name)}
@@ -15278,4 +15256,24 @@ body.public-auth-open #ttSwipeHandle,body.public-auth-open #drawerEdge{pointer-e
 .total-card .shotbtn{background:#fff!important;color:#b91c1c!important;border:1px solid #fecaca!important}
 @media(max-width:400px){.total-card{padding:9px!important}.total-day-head{font-size:15px!important}.total-card .total-table th{font-size:10px!important}.total-card .total-table tbody td,.total-card .total-table tfoot td{font-size:12px!important;padding-left:2px!important;padding-right:2px!important}.total-card .old-balance-row{grid-template-columns:34px minmax(0,1fr) 14px minmax(0,1fr)!important;gap:3px!important;padding:6px!important}.total-card .old-balance-row .old-op{width:29px!important}.total-card #finalTotalBox{font-size:14px!important}}
 </style>
+
+<style id="hide-guide-key-menu-v3">
+#appDrawer .cuncun-group .drawer-section.guide-menu:not(.cuncun-expanded):not(.logout-menu),
+#appDrawer .cuncun-group .drawer-section.key-menu:not(.cuncun-expanded):not(.logout-menu),
+#appDrawer .drawer-section.guide-menu,
+#appDrawer .drawer-section.key-menu{display:none!important;visibility:hidden!important}
+</style>
+<script id="hide-guide-key-menu-runtime-v3">
+(function(){
+ function hideGuideAndKey(){
+  var drawer=document.getElementById('appDrawer');if(!drawer)return;
+  drawer.querySelectorAll('.drawer-section.guide-menu,.drawer-section.key-menu').forEach(function(section){
+   if(section.style.getPropertyValue('display')!=='none'||section.style.getPropertyPriority('display')!=='important')section.style.setProperty('display','none','important');
+   section.hidden=true;section.setAttribute('aria-hidden','true');
+  });
+ }
+ hideGuideAndKey();
+ new MutationObserver(hideGuideAndKey).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
 </html>

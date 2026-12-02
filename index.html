@@ -7328,7 +7328,7 @@ function openStatistics(){
   const ov=document.createElement('div');ov.id='statsOverlay';ov.className='stats-overlay';
   ov.innerHTML=`<div class="stats-modal"><div class="stats-head"><b>THỐNG KÊ KHÁCH</b><button class="stats-close" id="statsClose">×</button></div><details class="stats-backup"><summary>🗃 Sao lưu dữ liệu</summary><div class="ts-backup-tools"><button type="button" id="tsBackupExport">⬇ Sao lưu</button><button type="button" id="tsBackupImport">⬆ Khôi phục</button><input type="file" id="tsBackupFile" accept="application/json,.json" hidden></div></details><div id="statsMonthPicker" style="display:block;padding:7px 10px;background:#fff;border-bottom:1px solid #e2e8f0"><label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px">THÁNG <input id="statsMonth" type="month" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px"></label></div><div id="statsPeriodNote" style="padding:8px 12px;background:#f8fafc;color:#475569;font-size:12px;line-height:1.45"></div><div id="statsBody"></div></div>`;
   document.body.appendChild(ov);
-  let showCo=false,range='month',selectedCustomer='';
+  let showCo=false,range='month',selectedCustomer='',customerQuery='',customerSort='name';
   const nowMonth=new Date();
   let monthValue=nowMonth.getFullYear()+'-'+String(nowMonth.getMonth()+1).padStart(2,'0');
   const monthInput=ov.querySelector('#statsMonth');
@@ -7374,7 +7374,17 @@ function openStatistics(){
     const activeCustomerCount=names.filter(name=>data.some(r=>r.name===name)).length;
     const daysWithData=new Set(data.map(r=>r.date)).size;
     const overallGross=sum(data,r=>r.totalGross),overallWin=sum(data,r=>r.totalWin),overallCommission=sum(data,r=>r.totalCommission);
-    const customerCards=names.map((name,index)=>`<option value="${index}" ${selectedCustomer===name?'selected':''}>${htmlEsc(name)}</option>`).join('');
+    const monthScore=(name,key)=>sum(data.filter(r=>r.name===name),r=>r[key]);
+    const filteredNames=()=>{
+      const q=customerQuery.trim().toLocaleLowerCase('vi');
+      return names.filter(name=>!q||String(name).toLocaleLowerCase('vi').includes(q)).slice().sort((a,b)=>{
+        if(customerSort==='net-desc')return monthScore(b,'totalThu')-monthScore(a,'totalThu')||a.localeCompare(b,'vi');
+        if(customerSort==='net-asc')return monthScore(a,'totalThu')-monthScore(b,'totalThu')||a.localeCompare(b,'vi');
+        if(customerSort==='gross-desc')return monthScore(b,'totalGross')-monthScore(a,'totalGross')||a.localeCompare(b,'vi');
+        return a.localeCompare(b,'vi');
+      });
+    };
+    const customerCards=filteredNames().map(name=>`<option value="${names.indexOf(name)}" ${selectedCustomer===name?'selected':''}>${htmlEsc(name)}</option>`).join('');
     const detailHtml=(()=>{
       const name=selectedCustomer;
       if(!name||!names.includes(name))return '<div class="stats-detail-empty">Chọn tên khách ở danh sách để xem bảng chi tiết tháng.</div>';
@@ -7413,9 +7423,19 @@ function openStatistics(){
       <div class="stats-overview-card"><small>TỔNG TIỀN CÒ</small>${statSigned(overallCommission)}</div>
     </div>
     <div class="stats-period-small">${periodTitle} · ${activeCustomerCount}/${names.length} khách · ${daysWithData} ngày có phơi</div>
-    <label class="stats-customer-select-wrap"><span>Khách</span><select id="statsCustomerSelect"><option value="">Chọn khách</option>${customerCards}</select></label>
+    <div class="stats-customer-tools"><input id="statsCustomerSearch" type="search" placeholder="Tìm tên khách…" aria-label="Tìm tên khách"><select id="statsCustomerSort" aria-label="Sắp xếp khách"><option value="name">Tên A–Z</option><option value="net-desc">Thu/Bù cao nhất</option><option value="net-asc">Thu/Bù thấp nhất</option><option value="gross-desc">Tiền xác cao nhất</option></select><select id="statsCustomerSelect" aria-label="Chọn khách"><option value="">Chọn khách</option>${customerCards}</select></div>
     <div id="statsCustomerDetail" class="stats-customer-detail">${detailHtml}</div>`;
-    body.querySelector('#statsCustomerSelect')?.addEventListener('change',e=>{selectedCustomer=names[Number(e.target.value)]||'';render()});
+    const customerSelect=body.querySelector('#statsCustomerSelect');
+    const refillCustomers=()=>{
+      if(!customerSelect)return;
+      const list=filteredNames();
+      const keepSelected=selectedCustomer&&names.includes(selectedCustomer)&&!list.includes(selectedCustomer)?[selectedCustomer]:[];
+      customerSelect.innerHTML='<option value="">Chọn khách ('+list.length+')</option>'+[...keepSelected,...list].map(name=>'<option value="'+names.indexOf(name)+'" '+(name===selectedCustomer?'selected':'')+'>'+htmlEsc(name)+(keepSelected.includes(name)?' · đang xem':'')+'</option>').join('');
+      customerSelect.value=selectedCustomer?String(names.indexOf(selectedCustomer)):'';
+    };
+    body.querySelector('#statsCustomerSearch')?.addEventListener('input',e=>{customerQuery=e.target.value;refillCustomers()});
+    body.querySelector('#statsCustomerSort')?.addEventListener('change',e=>{customerSort=e.target.value;refillCustomers()});
+    customerSelect?.addEventListener('change',e=>{selectedCustomer=names[Number(e.target.value)]||'';render()});
     body.querySelectorAll('[data-co-toggle]').forEach(btn=>btn.onclick=()=>{showCo=!showCo;render()});
   };
   tsAttachBackupTools(ov);
@@ -15569,6 +15589,12 @@ body:not([data-admin="true"]) #syntaxGuideEntry #appEditionBadge{display:none!im
 .stats-month-day[open] .stats-day-summary{background:#f8fafc;border-bottom:1px solid #e2e8f0}
 .stats-month-day>.stats-table-scroll{padding:5px}
 @media(max-width:380px){.stats-day-head,.stats-day-summary{grid-template-columns:58px repeat(4,minmax(0,1fr))!important;gap:2px!important}.stats-day-summary{font-size:9px}.stats-day-summary>b,.stats-day-summary>.stats-plus,.stats-day-summary>.stats-minus{font-size:9px}}
+</style>
+
+<style id="stats-customer-search-sort-v1">
+.stats-customer-tools{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:6px!important;padding:6px 8px!important;background:#fff;border-bottom:1px solid #e2e8f0}
+#statsCustomerSearch{grid-column:1/-1!important;width:100%!important;min-width:0!important;height:38px!important;padding:7px 10px!important;border:1px solid #d6deea!important;border-radius:9px!important;background:#f8fafc!important;font-size:13px!important}
+#statsCustomerSort,#statsCustomerSelect{width:100%!important;min-width:0!important;height:38px!important;padding:6px 8px!important;border:1px solid #d6deea!important;border-radius:9px!important;background:#fff!important;color:#334155!important;font-size:12px!important;font-weight:700!important}
 </style>
 </html>
 

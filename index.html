@@ -7423,7 +7423,7 @@ function openStatistics(){
       <div class="stats-overview-card"><small>TỔNG TIỀN CÒ</small>${statSigned(overallCommission)}</div>
     </div>
     <div class="stats-period-small">${periodTitle} · ${activeCustomerCount}/${names.length} khách · ${daysWithData} ngày có phơi</div>
-    <div class="stats-customer-tools"><input id="statsCustomerSearch" type="search" placeholder="Tìm tên khách…" aria-label="Tìm tên khách"><select id="statsCustomerSort" aria-label="Sắp xếp khách"><option value="name">Tên A–Z</option><option value="net-desc">Thu/Bù cao nhất</option><option value="net-asc">Thu/Bù thấp nhất</option><option value="gross-desc">Tiền xác cao nhất</option></select><select id="statsCustomerSelect" aria-label="Chọn khách"><option value="">Chọn khách</option>${customerCards}</select></div>
+    <div class="stats-customer-tools"><input id="statsCustomerSearch" type="search" value="${htmlEsc(customerQuery)}" placeholder="Tìm tên khách…" aria-label="Tìm tên khách"><select id="statsCustomerSort" aria-label="Sắp xếp khách"><option value="name" ${customerSort==='name'?'selected':''}>Tên A–Z</option><option value="net-desc" ${customerSort==='net-desc'?'selected':''}>Thu/Bù cao nhất</option><option value="net-asc" ${customerSort==='net-asc'?'selected':''}>Thu/Bù thấp nhất</option><option value="gross-desc" ${customerSort==='gross-desc'?'selected':''}>Tiền xác cao nhất</option></select><select id="statsCustomerSelect" aria-label="Chọn khách"><option value="">Chọn khách</option>${customerCards}</select></div>
     <div id="statsCustomerDetail" class="stats-customer-detail">${detailHtml}</div>`;
     const customerSelect=body.querySelector('#statsCustomerSelect');
     const refillCustomers=()=>{

@@ -137,24 +137,22 @@
       const regions = ['MN','MT','MB'];
       const rows = entries.filter(x=>(summaryMode ? dayKey(x)===summaryDay : region(x)===activeRegion) && (!searchText || [x.customer,x.raw,x.text,x.date,dayKey(x)].some(v=>String(v||'').toLocaleLowerCase('vi').includes(searchText)))).sort((x,y)=>stamp(y)-stamp(x));
       function combinedHtml(sourceRows) {
-        const groups=new Map(),totals={MN:0,MT:0,MB:0,KHÁC:0};
-        sourceRows.slice().sort((a,b)=>stamp(a)-stamp(b)).forEach(x=>{
-          const r=region(x);totals[r]++;
-          const name=String(x.customer||'Không tên').trim()||'Không tên',k=name.toLocaleLowerCase('vi');
-          if(!groups.has(k))groups.set(k,{name,items:[]});groups.get(k).items.push(x);
-        });
-        const cards=[...groups.values()].map(g=>{
-          const counts={MN:0,MT:0,MB:0,KHÁC:0};g.items.forEach(x=>counts[region(x)]++);
-          const ids=g.items.map(x=>String(x.id)),copied=g.items.filter(x=>copiedIds.has(String(x.id)));
-          const body=g.items.map(x=>String(x.raw||utils.message(x))).filter(Boolean).join('\n\n');
-          const regionButtons=['MN','MT','MB'].filter(r=>counts[r]).map(r=>{
-            const regionIds=g.items.filter(x=>region(x)===r).map(x=>String(x.id)).join(',');
-            return '<button type="button" data-action="copy-group-region" data-region="'+r+'" data-ids="'+escape(regionIds)+'" style="'+btn+'background:#dbeafe;color:#1e40af">📋 Copy '+r+'</button>';
-          }).join('');
-          const copiedButton=copied.length?'<button type="button" data-action="delete-copied" data-ids="'+escape(copied.map(x=>x.id).join(','))+'" style="'+btn+'background:#fee2e2;color:#991b1b">🗑 Xóa đã copy ('+copied.length+')</button>':'';
-          return '<article style="border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:10px;margin:7px 0"><strong>'+escape(g.name)+'</strong><small style="display:block;color:#64748b;margin:4px 0">'+g.items.length+' tin · MN '+counts.MN+' · MT '+counts.MT+' · MB '+counts.MB+(counts.KHÁC?' · Chưa rõ '+counts.KHÁC:'')+' · '+(copied.length?'Đã copy '+copied.length+'/'+g.items.length:'Chưa copy')+'</small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:170px;overflow:auto;background:#f1f5f9;padding:9px;border-radius:8px;font-size:12px">'+escape(body)+'</pre><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">'+regionButtons+'<button type="button" data-action="copy-group" data-ids="'+escape(ids.join(','))+'" style="'+btn+'background:#bfdbfe;color:#1e3a8a">📋 Copy cả 3 miền</button>'+copiedButton+'</div></article>';
+        const totals={MN:0,MT:0,MB:0,KHÁC:0};
+        sourceRows.forEach(x=>{totals[region(x)]++;});
+        const labels={MN:'MIỀN NAM',MT:'MIỀN TRUNG',MB:'MIỀN BẮC',KHÁC:'CHƯA RÕ MIỀN'};
+        const regionCards=['MN','MT','MB','KHÁC'].filter(r=>sourceRows.some(x=>region(x)===r)).map(r=>{
+          const items=sourceRows.filter(x=>region(x)===r).slice().sort((a,b)=>stamp(a)-stamp(b));
+          const ids=items.map(x=>String(x.id));
+          const copied=items.filter(x=>copiedIds.has(String(x.id)));
+          const body=items.map(x=>String(x.raw||utils.message(x))).filter(Boolean).join('\\n\\n');
+          const deleteCopied=copied.length
+            ?'<button type="button" data-action="delete-copied" data-ids="'+escape(copied.map(x=>x.id).join(','))+'" style="'+btn+'background:#fee2e2;color:#991b1b">🗑 Xóa đã copy ('+copied.length+')</button>'
+            :'';
+          return '<article style="border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:10px;margin:7px 0"><strong>'+labels[r]+'</strong><small style="display:block;color:#64748b;margin:4px 0">'+items.length+' phôi · '+(copied.length?'Đã copy '+copied.length+'/'+items.length:'Chưa copy')+'</small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:210px;overflow:auto;background:#f1f5f9;padding:9px;border-radius:8px;font-size:12px">'+escape(body)+'</pre><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"><button type="button" data-action="copy-group-region" data-region="'+r+'" data-ids="'+escape(ids.join(','))+'" style="'+btn+'background:#dbeafe;color:#1e40af">📋 Copy '+labels[r]+'</button>'+deleteCopied+'</div></article>';
         }).join('');
-        return '<div style="display:flex;align-items:center;gap:8px;margin:3px 0 8px"><b style="flex:1">TỔNG KẾT NGÀY</b><input id="summaryDay" type="date" value="'+escape(summaryDay)+'" style="max-width:145px;padding:8px;border:1px solid #cbd5e1;border-radius:9px"></div><div style="font-size:12px;background:#eff6ff;color:#1e3a8a;padding:9px;border-radius:9px;margin-bottom:8px">MN: '+totals.MN+' tin · MT: '+totals.MT+' tin · MB: '+totals.MB+' tin'+(totals.KHÁC?' · Chưa rõ: '+totals.KHÁC:'')+' · Tổng: '+sourceRows.length+'</div>'+(cards||'<p style="padding:18px 12px;text-align:center;color:#64748b">Ngày này chưa có tin đã lưu.</p>');
+        const allIds=sourceRows.map(x=>String(x.id));
+        const copyAll=allIds.length?'<button type="button" data-action="copy-group" data-ids="'+escape(allIds.join(','))+'" style="'+btn+'background:#bfdbfe;color:#1e3a8a;width:100%;margin:0 0 8px">📋 Copy tất cả phôi trong ngày</button>':'';
+        return '<div style="display:flex;align-items:center;gap:8px;margin:3px 0 8px"><b style="flex:1">TỔNG KẾT NGÀY</b><input id="summaryDay" type="date" value="'+escape(summaryDay)+'" style="max-width:145px;padding:8px;border:1px solid #cbd5e1;border-radius:9px"></div><div style="font-size:12px;background:#eff6ff;color:#1e3a8a;padding:9px;border-radius:9px;margin-bottom:8px">MN: '+totals.MN+' phôi · MT: '+totals.MT+' phôi · MB: '+totals.MB+' phôi'+(totals.KHÁC?' · Chưa rõ: '+totals.KHÁC:'')+' · Tổng: '+sourceRows.length+'</div>'+copyAll+(regionCards||'<p style="padding:18px 12px;text-align:center;color:#64748b">Ngày này chưa có phôi đã lưu.</p>');
       }
       const days = [...new Set(rows.map(dayKey))].sort().reverse();
       const btn = 'border:0;border-radius:8px;padding:10px 5px;font-size:13px;font-weight:700;min-height:40px;';

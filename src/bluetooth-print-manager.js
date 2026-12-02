@@ -11,22 +11,27 @@
   const keep = entries => entries.filter(item => stamp(item) && Date.now() - stamp(item) < RETENTION_MS && Date.now() >= stamp(item) - 60000);
   const write = entries => localStorage.setItem(KEY, JSON.stringify(keep(entries).slice(-1000)));
   function region(item) {
-    const norm=value=>String(value||'').toLocaleLowerCase('vi').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
-    const field=String(item.region||item.station||'').toUpperCase().replace(/[^A-Z]/g,'');
-    if(['MN','MNAM','NAM'].includes(field))return 'MN';
-    if(['MT','MTRUNG','TRUNG'].includes(field))return 'MT';
-    if(['MB','HN','BAC','HANOI'].includes(field))return 'MB';
+    const norm=value=>String(value||'').toLocaleLowerCase('vi').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')
+      .replace(/[^a-z0-9]+/g,' ').trim();
+    const field=norm(item.region||item.station||'');
+    if(/^(?:mn|mien nam|nam)$/.test(field))return 'MN';
+    if(/^(?:mt|mien trung|trung)$/.test(field))return 'MT';
+    if(/^(?:mb|mien bac|bac|hn|hanoi|ha noi)$/.test(field))return 'MB';
+
     const raw=String(item.raw||item.text||item.message||'');
-    const first=norm(raw.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean)[0]||'');
-    const compact=first.match(/^(?:2|3|4)d(mn|mt|mb)(?:\\b|$)/);
+    const lines=raw.split(/\r?\n/).map(norm).filter(Boolean);
+    const first=lines[0]||'';
+    const compact=first.match(/^(?:2|3|4)d(mn|mt|mb)(?:\s|$)/);
     if(compact)return compact[1]==='mt'?'MT':compact[1]==='mb'?'MB':'MN';
-    if(/^(?:mb|bac|mien bac|hn|hanoi|ha noi)(?:\\s|$)/.test(first))return 'MB';
-    if(/^(?:mt|trung|mien trung)(?:\\s|$)/.test(first))return 'MT';
-    if(/^(?:mn|nam|mien nam)(?:\\s|$)/.test(first))return 'MN';
+    if(/^(?:mb|bac|mien bac|hn|hanoi|ha noi)(?:\s|$)/.test(first))return 'MB';
+    if(/^(?:mt|trung|mien trung)(?:\s|$)/.test(first))return 'MT';
+    if(/^(?:mn|nam|mien nam)(?:\s|$)/.test(first))return 'MN';
+
     const text=norm(raw),hits=[];
     const aliases={
       MB:['ha noi','hanoi','mien bac','nam dinh','thai binh','hai phong','quang ninh','bac ninh','thanh hoa','nghe an','ha tinh','ha giang','lao cai','yen bai','tuyen quang','cao bang','lang son','bac giang','bac kan','thai nguyen','phu tho','vinh phuc','ha nam','ninh binh','hoa binh','son la','lai chau','dien bien','hai duong','hung yen'],
-      MT:['mien trung','da nang','dnang','quang nam','qnam','khanh hoa','kh','binh dinh','bdinh','quang tri','qtri','gia lai','glai','ninh thuan','nthuan','quang ngai','qngai','kon tum','ktum','hue','phu yen','pyen','quang binh','qbinh','dak lak','dlak','dak nong','dak nong'],
+      MT:['mien trung','da nang','dnang','quang nam','qnam','khanh hoa','kh','binh dinh','bdinh','quang tri','qtri','gia lai','glai','ninh thuan','nthuan','quang ngai','qngai','kon tum','ktum','hue','phu yen','pyen','quang binh','qbinh','dak lak','dlak','dak nong'],
       MN:['mien nam','tp hcm','tphcm','hcm','tph','dong thap','dthap','ca mau','cmau','tien giang','tgiang','kien giang','kgiang','ben tre','btre','vung tau','vtau','dong nai','dnai','can tho','ctho','tay ninh','tninh','an giang','agiang','vinh long','vlong','tra vinh','trvinh','binh duong','bduong','long an','lan','bac lieu','blieu','soc trang','sctrang','hau giang','hgiang','binh phuoc','bphuoc','lam dong','ldong','da lat','dalat','binh thuan','bthuan']
     };
     for(const [code,list] of Object.entries(aliases))for(const alias of list){

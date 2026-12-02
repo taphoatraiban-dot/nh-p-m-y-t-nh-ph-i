@@ -10359,7 +10359,7 @@ window.addEventListener('DOMContentLoaded',function(){
    const head=[...box.children].find(x=>/TOP 10 SỐ LỚN NHẤT/.test(norm(x.textContent)))||box.firstElementChild;
    if(!head)return;
    head.classList.add('tsh-top10-head');
-   box.classList.add('tsh-top10-collapsed');
+   
    head.addEventListener('click',()=>box.classList.toggle('tsh-top10-collapsed'));
  }
  function setupDates(){
@@ -15369,7 +15369,7 @@ body.public-auth-open #registerCard:not(.hidden) button{pointer-events:auto!impo
 body.public-auth-open #publicCover,body.public-auth-open #lotterySwipeZone,
 body.public-auth-open #ttSwipeHandle,body.public-auth-open #drawerEdge{pointer-events:none!important}
 </style>
-<style id="hide-live-and-top10-ui-v8">#cuncunLiveCompact,#liveSoiBar,#top10Bottom{display:none!important;visibility:hidden!important}</style>
+<style id="hide-live-ui-v8">#cuncunLiveCompact,#liveSoiBar{display:none!important;visibility:hidden!important}</style>
 <style id="total-day-polish-v9">
 .total-card{border:1px solid #d7e0eb!important;border-radius:18px!important;background:#f8fafc!important;padding:12px!important;box-shadow:0 5px 18px rgba(15,23,42,.08)!important}
 .total-day-head{background:#fff1f2!important;color:#b91c1c!important;border:1px solid #fecdd3!important;border-radius:13px!important;padding:12px 8px!important;margin:0 0 10px!important;font-size:17px!important;letter-spacing:.15px!important}

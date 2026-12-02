@@ -144,7 +144,7 @@
           const items=sourceRows.filter(x=>region(x)===r).slice().sort((a,b)=>stamp(a)-stamp(b));
           const ids=items.map(x=>String(x.id));
           const copied=items.filter(x=>copiedIds.has(String(x.id)));
-          const body=items.map(x=>String(x.raw||utils.message(x))).filter(Boolean).join('\\n\\n');
+          const body=items.map(x=>String(x.raw||utils.message(x))).filter(Boolean).join('\n\n');
           const deleteCopied=copied.length
             ?'<button type="button" data-action="delete-copied" data-ids="'+escape(copied.map(x=>x.id).join(','))+'" style="'+btn+'background:#fee2e2;color:#991b1b">🗑 Xóa đã copy ('+copied.length+')</button>'
             :'';

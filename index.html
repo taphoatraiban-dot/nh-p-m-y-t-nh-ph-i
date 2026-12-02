@@ -15416,6 +15416,14 @@ body.public-auth-open #ttSwipeHandle,body.public-auth-open #drawerEdge{pointer-e
  new MutationObserver(hideGuideAndKey).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+<style id="member-menu-permission-guard-v1">
+body:not([data-admin="true"]) #appDrawer .cuncun-group .drawer-section:is(#devicePermissionSection,#phoneAdminSection,#deviceListSection,#webPmDrawerSection,#maintenanceAdminSection){display:none!important;visibility:hidden!important}
+body:not([data-edition="pro"]) #appDrawer .cuncun-group .drawer-section.pro-only{display:none!important;visibility:hidden!important}
+body:not([data-admin="true"]):not([data-edition="pro"]) #appDrawer .cuncun-group:has(>#devicePermissionSection,>#deviceListSection,>#maintenanceAdminSection,>#printerIpMenu,>.printer-menu){display:none!important;visibility:hidden!important}
+body:not([data-admin="true"]):not([data-edition="pro"]) #appDrawer .cuncun-group:has(>#webPmDrawerSection){display:none!important;visibility:hidden!important}
+body:not([data-admin="true"]) #appDrawer .cuncun-group .drawer-section[hidden]{display:none!important;visibility:hidden!important}
+body:not([data-admin="true"]) #appDrawer .cuncun-group[hidden]{display:none!important;visibility:hidden!important}
+</style>
 </html>
 
 <!-- Customer statistics mobile layout refresh -->

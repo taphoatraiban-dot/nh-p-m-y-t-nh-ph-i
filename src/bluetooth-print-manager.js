@@ -34,10 +34,18 @@
     if(/^(?:mt|mien trung|trung)$/.test(field))return 'MT';
     if(/^(?:mb|mien bac|bac|hn|hanoi|ha noi)$/.test(field))return 'MB';
 
-    const raw=String(item.raw||item.text||item.message||'');
+    const receiptText=String(item.text||'');
+    if(receiptText.startsWith('[[TABLE80]]')){
+      try{
+        const payload=JSON.parse(receiptText.slice(11));
+        const codes=[...new Set((payload.items||[]).map(x=>String(x.region||'').toUpperCase()).filter(x=>['MN','MT','MB'].includes(x)))];
+        if(codes.length===1)return codes[0];
+      }catch{}
+    }
+    const raw=cleanSlipText(item.raw||item.text||item.message||'');
     const lines=raw.split(/\r?\n/).map(norm).filter(Boolean);
     const first=lines[0]||'';
-    const compact=first.match(/^(?:2|3|4)d(mn|mt|mb)(?:\s|$)/);
+    const compact=norm(raw).match(/(?:^|\s)[234]d(mn|mt|mb)(?=\s|$)/);
     if(compact)return compact[1]==='mt'?'MT':compact[1]==='mb'?'MB':'MN';
     if(/^(?:mb|bac|mien bac|hn|hanoi|ha noi)(?:\s|$)/.test(first))return 'MB';
     if(/^(?:mt|trung|mien trung)(?:\s|$)/.test(first))return 'MT';

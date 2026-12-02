@@ -11932,7 +11932,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 function init(){const drawer=document.getElementById('appDrawer');if(!drawer||drawer.dataset.cuncunModern)return;drawer.dataset.cuncunModern='1';
 const sections=Array.from(drawer.children).filter(el=>el.classList?.contains('drawer-section'));
 const groups=[
-['💎 BẢNG GIÁ & KHÁCH HÀNG',['calc-menu','customers']],
+['💎 BẢNG GIÁ',['calc-menu','customers']],
 ['🗂️ QUẢN LÝ DỮ LIỆU',['history','customer-msg-menu','ottArchiveMenu','ottVaultMenu']],
 ['📊 CÔNG NỢ & THỐNG KÊ',['tshDebtMenu','stats-menu']],
 ['⚙️ QUẢN LÝ HỆ THỐNG',['device-permission','device-list-section','maintenance-admin','printerIpMenu','printer-menu']],
@@ -15424,6 +15424,7 @@ body:not([data-admin="true"]):not([data-edition="pro"]) #appDrawer .cuncun-group
 body:not([data-admin="true"]) #appDrawer .cuncun-group .drawer-section[hidden]{display:none!important;visibility:hidden!important}
 body:not([data-admin="true"]) #appDrawer .cuncun-group[hidden]{display:none!important;visibility:hidden!important}
 </style>
+<style id="hide-customer-drawer-menu-v1">body #appDrawer .cuncun-group .drawer-section.customers{display:none!important;visibility:hidden!important}</style>
 </html>
 
 <!-- Customer statistics mobile layout refresh -->

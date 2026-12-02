@@ -8712,6 +8712,10 @@ function mainDrawsForCross2(row){
      if(editionErr)throw editionErr;
      const editionByUser={};
      (editionRows||[]).forEach(r=>{if(r.user_id)editionByUser[String(r.user_id)]=r.edition==='standard'?'standard':'pro';});
+     const {data:changeRows,error:changeErr}=await sb.rpc('admin_list_device_change_usage');
+     if(changeErr)throw changeErr;
+     const changeByUser={};
+     (changeRows||[]).forEach(r=>{if(r.user_id)changeByUser[String(r.user_id)]=r;});
      // Map phone-backed auth aliases to their registered phone numbers via an Admin-only RPC.
      let phoneByUser={};
      try{
@@ -8744,6 +8748,12 @@ function mainDrawsForCross2(row){
        const term=termsByUser[uid];
        const edition=adminUserIds.has(uid)?'pro':(editionByUser[uid]||'standard');
        const fmtDate=v=>v?new Date(v).toLocaleDateString('vi-VN'):'';
+       const change=changeByUser[uid]||{};
+       const deviceChanges=Number(change.changes_last_12m)||0;
+       const deviceLimitReached=edition==='standard'&&deviceChanges>=2;
+       const deviceChangeLabel=edition==='standard'
+         ? `Đổi máy: ${deviceChanges}/2 lần trong 12 tháng${change.last_change_at?' · Gần nhất '+fmtDate(change.last_change_at):''}${change.next_allowed_at?' · Được đổi tiếp '+fmtDate(change.next_allowed_at):''}`
+         : 'Đổi máy: Không giới hạn';
        const termLabel=statusLabel=>{if(statusLabel==='Quản trị viên')return 'Gói: Admin';
          if(!term||(!term.activated_at&&!term.expires_at))return 'Gói: Chưa có thông tin';
          if(!term.expires_at)return 'Gói: Vĩnh viễn';
@@ -8763,13 +8773,14 @@ function mainDrawsForCross2(row){
            <div class="device-account-name">${safe(email)}</div>
            <div class="device-account-meta">${safe(dev)} · ${statusLabel} · ${safe(last)}</div>
            <div class="device-account-meta">${safe(termLabel(statusLabel))} · Phiên bản: ${edition==='pro'?'Pro':'Thường'}</div>
+           <div class="device-account-meta">${safe(deviceChangeLabel)}</div>
           </div>
           ${status==="admin"?'<span class="device-admin-label">ADMIN</span><button type="button" class="device-actions-toggle" aria-expanded="false">••• Thao tác</button>':'<button type="button" class="device-actions-toggle" aria-expanded="false">••• Thao tác</button>'}
          </div>
          <div class="device-actions-panel" hidden>
           ${uid && status==="admin"? `<button type="button" class="danger device-change-btn" data-user-id="${safe(uid)}" data-email="${safe(email)}">🔄 ĐỔI THIẾT BỊ ADMIN</button>` : ""}
           ${uid && status!=="admin"? `
-           ${deviceActive?`<button type="button" class="danger device-change-btn" data-user-id="${safe(uid)}" data-email="${safe(email)}">🔄 Đổi máy</button>`:''}
+           ${deviceActive?`<button type="button" class="danger device-change-btn" data-user-id="${safe(uid)}" data-email="${safe(email)}" ${deviceLimitReached?'disabled title="Đã hết 2 lượt đổi máy trong 12 tháng gần nhất"':''}>${deviceLimitReached?'🔒 Hết lượt đổi máy':'🔄 Đổi máy'}</button>`:''}
            <button type="button" class="soft license-pause-btn" data-user-id="${safe(uid)}" data-email="${safe(email)}" data-paused="${licenseActive?'0':'1'}">${licenseActive?'⏸ Tạm ngưng':'▶️ Mở lại'}</button>
            ${uid?`<button type="button" class="soft device-edition-btn" data-user-id="${safe(uid)}" data-email="${safe(email)}" data-edition="${edition}">${edition==='pro'?'⬇ Chuyển sang bản Thường':'⬆ Bật bản Pro'}</button>`:''}
            <div style="font-size:13px;color:#475569;padding:7px 3px;line-height:1.7">🔒 Mật khẩu đăng nhập: ••••••••<br>🔢 PIN 4 số: •••• <span style="font-size:11px">(lưu trên thiết bị/đồng bộ)</span></div>
@@ -8796,7 +8807,7 @@ function mainDrawsForCross2(row){
        try{
          const {data,error}=await sb.rpc('admin_reset_device',{p_user_id:uid});
          if(error)throw error;
-         if(!data?.ok)throw new Error(data?.message||'Không reset được máy.');
+         if(!data?.ok){let message=data?.message||'Không reset được máy.';if(data?.code==='device_change_limit'&&data?.next_allowed_at)message+=' Được đổi tiếp từ '+new Date(data.next_allowed_at).toLocaleDateString('vi-VN')+'.';throw new Error(message);}
          st.className='status ok'; st.textContent=`✅ Đã hủy liên kết máy của ${email}.`;
          await loadDeviceList();
        }catch(e){

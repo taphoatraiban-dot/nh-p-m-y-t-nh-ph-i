@@ -1586,7 +1586,7 @@ body.app-unlocked #betsCard #cuncunCompactBottom button{font-size:11px!important
  </div>
 </details>
 
-<section id="out" style="display:none"></section>
+<section id="out" style="display:none"></section><section id="liveResultNow" role="status" aria-live="polite" style="display:none"></section>
 </section>
 
 </div>
@@ -7331,6 +7331,7 @@ async function runAll(){
   // QUY TẮC: chỉ sau khi tính xong mới hiện BẢNG KẾT QUẢ.
   const out=$('out');
   if(out){ out.style.display='none'; out.innerHTML=''; }
+  const liveNow=$('liveResultNow');if(liveNow){liveNow.style.display='none';liveNow.replaceChildren();}
   lastCalc=null;
   lastSummary=null;
 
@@ -7552,6 +7553,7 @@ function liveSoiArmAfterCalculation(){
   liveSoiSignature=JSON.stringify(lotteryResults);
   liveSoiState('Tự dò nền; không cần mở mục LIVE.');
   liveShowQuality(lotteryResults,d);
+  liveProvisionalHits(liveSoiSnapshot);
   liveSoiIntervalMs=liveIsDrawWindow(d,parsed.rows)?2000:10000;
   liveSoiTimer=setInterval(liveSoiTick,liveSoiIntervalMs);
   void liveSoiTick();
@@ -7566,20 +7568,29 @@ function liveIsDrawWindow(date,rows){
   return rows.some(r=>{const start={N:16*60,T:17*60,B:18*60}[r.region];return start!=null&&minute>=start&&minute<=start+70});
 }
 function liveProvisionalHits(snap){
-  // Reuse existing winning calculation and price snapshot, never recalculate payouts independently.
+  // Reuse the app's winning calculation. Show partial results in the visible result area.
   const win=calcWinning(snap.rows,snap.price);
-  const box=document.getElementById('liveSoiHits');if(!box)return win;
+  const box=document.getElementById('liveResultNow');if(!box)return win;
+  const firstShow=box.style.display==='none'||!box.style.display;
+  box.style.cssText='display:block;margin:10px 0;padding:12px;border:1px solid #f59e0b;border-radius:12px;background:#fffbeb;color:#7c2d12;font-size:14px;line-height:1.45';
   box.replaceChildren();
-  const heading=document.createElement('div');heading.style.cssText='font-weight:900;margin-bottom:6px';heading.textContent='⏳ KẾT QUẢ TRÚNG TẠM TÍNH • '+money(win.wins);box.appendChild(heading);
+  const provisional=!!window.__lotteryPartialSettlement||!!window.__lotteryResultPending||Number(win.pendingCount)>0||!!window.__lotteryPartialDraws?.length;
+  const heading=document.createElement('div');heading.style.cssText='font-weight:900;margin-bottom:6px';heading.textContent=(provisional?'🔴 ĐANG QUAY · TRÚNG TẠM TÍNH: ':'✅ KẾT QUẢ ĐỦ · TIỀN TRÚNG: ')+money(win.wins);box.appendChild(heading);
   const winning=win.details.filter(d=>Number(d.payout)>0);
-  if(!winning.length){const empty=document.createElement('div');empty.textContent='Chưa thấy số trúng trong các giải đã công bố. Các giải còn lại đang chờ, chưa kết luận thua.';box.appendChild(empty);return win;}
-  for(const d of winning){
-    const line=document.createElement('div');line.style.cssText='padding:7px 0;border-top:1px solid #fecaca;color:#7f1d1d';
-    const name=(d.row.numbers||[]).join('.')+' '+d.row.type;
-    const hits=d.hits.map(h=>(h.province||'Đài')+' • '+(h.detail||'Đã khớp giải')).join(' | ');
-    line.textContent='✅ '+name+' — '+money(d.payout)+' • '+hits;
-    box.appendChild(line);
+  if(!winning.length){
+    const empty=document.createElement('div');
+    empty.textContent=provisional?'Chưa thấy số trúng trong các giải đã công bố. Các giải còn lại đang chờ; chưa kết luận thua.':'Không có số trúng trong kết quả đã đủ giải.';
+    box.appendChild(empty);
+  }else{
+    for(const d of winning){
+      const line=document.createElement('div');line.style.cssText='padding:7px 0;border-top:1px solid #f5d0a5;color:#7f1d1d';
+      const name=(d.row.numbers||[]).join('.')+' '+d.row.type;
+      const hits=d.hits.map(h=>(h.province||'Đài')+' • '+(h.detail||'Đã khớp giải')).join(' | ');
+      line.textContent='✅ '+name+' — '+money(d.payout)+' • '+hits;
+      box.appendChild(line);
+    }
   }
+  if(firstShow)setTimeout(()=>{if(document.getElementById('liveResultNow')===box)box.scrollIntoView({behavior:'smooth',block:'nearest'});},80);
   return win;
 }
 function liveArmAfterCalculation(){liveSoiArmAfterCalculation();}

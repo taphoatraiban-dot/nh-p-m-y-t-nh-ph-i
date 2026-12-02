@@ -177,7 +177,7 @@
           return '<div style="margin-bottom:9px"><button type="button" data-action="toggle-day" data-key="'+key+'" style="'+btn+'width:100%;text-align:left;background:#e0e7ff;color:#1e3a8a;padding:10px"> '+(closed?'▸':'▾')+' '+day.split('-').reverse().join('/')+' ('+group.length+' phơi)</button>'+
             (closed?'':group.map(item=>'<article data-id="'+escape(item.id)+'" style="border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:10px;margin-top:7px">'+
               '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-select-id="'+escape(item.id)+'" '+(selected.has(String(item.id))?'checked':'')+' style="width:19px;height:19px;flex:none"><strong>'+escape(item.customer||'Phơi')+'</strong></label>'+
-              '<small style="display:block;color:#64748b;margin:4px 0">'+(item.printStatus==='sent'?'Đã gửi lệnh':'Đã xác nhận in')+' ×'+(Number(item.printCount)||1)+'</small>'+
+              '<small style="display:block;color:#64748b;margin:4px 0">'+(item.printStatus==='saved_no_print'?'Đã lưu · chưa in':item.printStatus==='sent'?'Đã gửi lệnh':'Đã xác nhận in')+' ×'+(Number(item.printCount)||1)+'</small>'+
               '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:130px;overflow:auto;background:#f1f5f9;padding:9px;border-radius:8px;font-size:12px">'+escape(item.raw||utils.message(item))+'</pre>'+
               '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">'+
               '<button type="button" data-action="edit" style="'+btn+'background:#fef3c7;color:#92400e">✏️ Sửa</button>'+

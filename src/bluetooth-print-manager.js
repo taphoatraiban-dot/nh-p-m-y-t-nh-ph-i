@@ -3,6 +3,7 @@
   'use strict';
   if (!root) return;
   const KEY = 'TSH_PRINT_HISTORY_V1';
+  const DELETED_KEY = 'TSH_PRINT_HISTORY_DELETED_V1';
   const utils = root.TSHPrintHistoryUtils;
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const read = () => { try { const data = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(data) ? data : []; } catch { return []; } };
@@ -10,6 +11,18 @@
   const stamp = item => Number(item.createdAt || item.lastPrintedAt || Date.parse(item.date || '')) || 0;
   const keep = entries => entries.filter(item => stamp(item) && Date.now() - stamp(item) < RETENTION_MS && Date.now() >= stamp(item) - 60000);
   const write = entries => localStorage.setItem(KEY, JSON.stringify(keep(entries).slice(-1000)));
+  function markDeleted(ids) {
+    const now=Date.now(), ledger={};
+    try {
+      const saved=JSON.parse(localStorage.getItem(DELETED_KEY)||'{}');
+      if(saved&&typeof saved==='object'&&!Array.isArray(saved))
+        Object.entries(saved).forEach(([id,time])=>{if(Number(time)>now-48*60*60*1000)ledger[id]=Number(time);});
+    } catch {}
+    ids.map(String).filter(Boolean).forEach(id=>ledger[id]=now);
+    localStorage.setItem(DELETED_KEY,JSON.stringify(ledger));
+    // If a user explicitly started a sync, also send the tombstone through the attached bridge.
+    ids.forEach(id=>{try{root.CuncunRecentPhoiHooks?.deleted(id);}catch{}});
+  }
   function region(item) {
     const norm=value=>String(value||'').toLocaleLowerCase('vi').normalize('NFD')
       .replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')
@@ -197,8 +210,8 @@
             if(!control.active()) await setup.enable();
             else await control.syncNow();
             render();
-            notify('Đã đồng bộ phơi. Tự đồng bộ trong phiên đăng nhập này.');
-          } finally { button.disabled=false; button.textContent='↻ ĐỒNG BỘ NGAY'; }
+            notify('Đã đồng bộ thủ công. Tự động đồng bộ đang tắt.');
+          } finally { setup.disable(); button.disabled=false; button.textContent='↻ ĐỒNG BỘ NGAY'; }
         } else if (action === 'region') {
           summaryMode=false; activeRegion=button.dataset.region; render();
         } else if (action === 'summary') {
@@ -212,7 +225,7 @@
           const ids=(button.dataset.ids||'').split(',');const targets=entries.filter(x=>ids.includes(String(x.id))&&copiedIds.has(String(x.id)));
           if(!targets.length)return;
           if(!await askDelete('Xóa '+targets.length+' tin đã sao chép? Không thể hoàn tác.'))return;
-          const remove=new Set(targets.map(x=>String(x.id)));write(entries.filter(x=>!remove.has(String(x.id))));targets.forEach(x=>{copiedIds.delete(String(x.id));selected.delete(String(x.id))});render();notify('Đã xóa '+targets.length+' tin đã sao chép.');
+          const remove=new Set(targets.map(x=>String(x.id)));write(entries.filter(x=>!remove.has(String(x.id))));markDeleted([...remove]);targets.forEach(x=>{copiedIds.delete(String(x.id));selected.delete(String(x.id))});render();notify('Đã xóa '+targets.length+' tin đã sao chép.');
         } else if (action === 'toggle-actions') {
           actionsOpen=!actionsOpen; render();
         } else if (action === 'toggle-day') {
@@ -237,6 +250,7 @@
           if(!await askDelete('Xóa '+targets.length+' phơi '+activeRegion+'? Không thể hoàn tác.'))return;
           const ids=new Set(targets.map(x=>String(x.id)));
           write(entries.filter(x=>!ids.has(String(x.id))));
+          markDeleted([...ids]);
           ids.forEach(id=>selected.delete(id));render();
         } else if (action === 'edit' && item) {
           const article=button.closest('[data-id]');
@@ -267,11 +281,11 @@
           notify('Đã sao chép tin này. Mở Telegram và DÁN.');
         } else if (action === 'delete' && item) {
           if (!await askDelete('Xóa riêng phơi này khỏi lịch sử trên iPhone? Không thể hoàn tác.')) return;
-          write(entries.filter(row => String(row.id) !== id)); render();
+          write(entries.filter(row => String(row.id) !== id)); markDeleted([id]); render();
         } else if (action === 'delete-all') {
           if (!entries.length) return;
           if (!await askDelete('XÓA TOÀN BỘ ' + entries.length + ' phơi đã in? Không thể hoàn tác.')) return;
-          write([]); render();
+          markDeleted(entries.map(row=>String(row.id))); write([]); render();
         } else if (action === 'print' && item) {
           const receipt = String(item.text || utils.message(item));
           if (root.TSHNativePrintBridge?.available()) {

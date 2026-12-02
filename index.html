@@ -6431,8 +6431,9 @@ function resultForCross2DA(row){
   for(let i=0;i<wanted.length;i++){
     for(let j=i+1;j<wanted.length;j++){
       const a=wanted[i], b=wanted[j];
-      // Mỗi cặp số đá trúng tối đa 1 lần dù một hoặc cả hai số lặp trong kết quả.
-      const times=(counts.get(a)||0)>0 && (counts.get(b)||0)>0 ? 1 : 0;
+      // Cặp đá được nhân theo số lần ghép được giữa hai số trúng.
+      // Ví dụ 59 về 3 lần, 41 về 2 lần => cặp 59–41 tính 2 lần.
+      const times=Math.min(counts.get(a)||0,counts.get(b)||0);
       if(times>0) winningPairs.push({a,b,times});
     }
   }

@@ -7202,7 +7202,10 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
 
   lastCalc={date:$('date').value,html};
   lastSummary={date:$('date').value,name:$('customerSelect').value,receive:Number(c.receive)||0,repay:Number(c.repay)||0,N:{gross:Number(gross.N)||0,win:Number(by.N.win)||0,thu:Number(thuBy.N)||0},T:{gross:Number(gross.T)||0,win:Number(by.T.win)||0,thu:Number(thuBy.T)||0},B:{gross:Number(gross.B)||0,win:Number(by.B.win)||0,thu:Number(thuBy.B)||0},totalGross:Number(totalGross)||0,totalWin:Number(totalWin)||0,totalThu:Number(totalThu)||0,totalCommission:Number(totalCommission)||0,totalCoReward:Number(totalCoReward)||0,totalCoThuBu:Number(totalCoThuBu)||0,coRewardBy:{N:Number(coRewardBy.N)||0,T:Number(coRewardBy.T)||0,B:Number(coRewardBy.B)||0},coThuBuBy:{N:Number(coThuBuBy.N)||0,T:Number(coThuBuBy.T)||0,B:Number(coThuBuBy.B)||0},showCommission:false,old:Number(oldBalance)||0,finalTotal:Number(finalTotal)||0,commissionBy:{N:Number(commissionBy.N)||0,T:Number(commissionBy.T)||0,B:Number(commissionBy.B)||0}};
-  saveMonthlyStat(lastSummary);
+  // Thống kê theo đúng hàng N/T/B và TỔNG của bảng TỔNG NGÀY.
+  // Chỉ lưu khi dò đủ kết quả; không ghi số 0 tạm thời hoặc kết quả dò một phần.
+  const dailySummarySettled=!!winData&&!window.__lotteryResultPending&&!window.__lotteryPartialSettlement&&!(Number(winData.pendingCount)>0);
+  if(dailySummarySettled)saveMonthlyStat({...lastSummary,summarySource:'daily-total',settlementStatus:'final'});
   bindOldBalanceInput(totalThu,oldKey);
   return {totalGross,totalWin,totalThu,oldBalance,finalTotal};
 }
@@ -7239,7 +7242,8 @@ function readMonthlyStats(){try{const x=JSON.parse(localStorage.getItem(MONTH_ST
 function saveMonthlyStat(x){
   if(!x||!x.date||!x.name)return;
   let a=readMonthlyStats();
-  const rec={date:x.date,name:x.name,N:{thu:+x.N?.thu||0,gross:+x.N?.gross||0,win:+x.N?.win||0},T:{thu:+x.T?.thu||0,gross:+x.T?.gross||0,win:+x.T?.win||0},B:{thu:+x.B?.thu||0,gross:+x.B?.gross||0,win:+x.B?.win||0},totalGross:+x.totalGross||0,totalWin:+x.totalWin||0,detailVersion:2,commissionBy:{N:+x.commissionBy?.N||0,T:+x.commissionBy?.T||0,B:+x.commissionBy?.B||0},totalThu:+x.totalThu||0,totalCommission:+x.totalCommission||0,savedAt:Date.now()};
+  const rec={date:x.date,name:x.name,N:{thu:+x.N?.thu||0,gross:+x.N?.gross||0,win:+x.N?.win||0},T:{thu:+x.T?.thu||0,gross:+x.T?.gross||0,win:+x.T?.win||0},B:{thu:+x.B?.thu||0,gross:+x.B?.gross||0,win:+x.B?.win||0},totalGross:+x.totalGross||0,totalWin:+x.totalWin||0,detailVersion:3,summarySource:x.summarySource||'daily-total',settlementStatus:x.settlementStatus||'final',commissionBy:{N:+x.commissionBy?.N||0,T:+x.commissionBy?.T||0,B:+x.commissionBy?.B||0},totalThu:+x.totalThu||0,totalCommission:+x.totalCommission||0,savedAt:Date.now()};
+  // Mỗi khách/ngày giữ đúng một bảng TỔNG NGÀY cuối cùng; tính lại thì thay bản cũ, không cộng trùng.
   const i=a.findIndex(v=>v.date===rec.date&&v.name===rec.name);
   if(i>=0)a[i]=rec;else a.push(rec);
   // Giữ tối đa 365 ngày để có thể xem thống kê theo tháng trong một năm.

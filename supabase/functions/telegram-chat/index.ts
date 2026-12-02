@@ -57,12 +57,17 @@ Deno.serve(async req=>{
    if(!result.success)return out({error:result.error},403);
    return out({...result,ticket});
   }
+  // Telegram Chat now relies on the authenticated Supabase session and the
+  // server-side PRO/ADMIN entitlement checked above. The optional ticket keeps
+  // older clients working until their cached page refreshes.
   const ticket=req.headers.get("x-chat-ticket")||"";
-  if(ticket.length!==72)return out({error:"Cần mở khóa Chat bằng PIN"},423);
-  const pin=checked(await db.from("telegram_chat_pins").select("expires_at,ticket_hash").eq("user_id",uid).maybeSingle());
-  if(!pin||!pin.expires_at||pin.ticket_hash!==await hash(ticket)||Date.parse(pin.expires_at)<=Date.now())return out({error:"PIN Chat đã khóa. Hãy mở lại."},423);
-  if(action==="lock"){
-   checked(await db.from("telegram_chat_pins").update({ticket_hash:null,expires_at:null}).eq("user_id",uid).eq("ticket_hash",pin.ticket_hash));return out({success:true});
+  if(ticket){
+   if(ticket.length!==72)return out({error:"Chat ticket không hợp lệ"},423);
+   const pin=checked(await db.from("telegram_chat_pins").select("expires_at,ticket_hash").eq("user_id",uid).maybeSingle());
+   if(!pin||!pin.expires_at||pin.ticket_hash!==await hash(ticket)||Date.parse(pin.expires_at)<=Date.now())return out({error:"Phiên Chat cũ đã hết hạn. Hãy tải lại CUNCUN."},423);
+   if(action==="lock"){
+    checked(await db.from("telegram_chat_pins").update({ticket_hash:null,expires_at:null}).eq("user_id",uid).eq("ticket_hash",pin.ticket_hash));return out({success:true});
+   }
   }
   if(action==="send"){
    if(!permission.worker_seen_at||Date.parse(permission.worker_seen_at)<Date.now()-120000)return out({error:"Bộ gửi Chat đang ngoại tuyến. Thử lại sau."},409);

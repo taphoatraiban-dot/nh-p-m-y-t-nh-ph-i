@@ -7079,13 +7079,11 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
   // TOP 10: một bảng duy nhất, đặt sau toàn bộ chi tiết Nam/Trung/Bắc.
   const top10BottomHtml = `<section class="top10-box top10-bottom-box" id="top10Bottom">
     <div class="top10-title">TOP 10 · CƯỢC CAO <span class="tt-customer-name tt-name-top10" ${ttShowNames?'':'hidden'}>— ${ttCustomerName}</span></div>
-    <div class="top10-sub">Chọn miền để xem bảng xếp hạng</div>
     <div class="top10-buttons">
       <button type="button" class="top10-bottom-btn active" data-top-region="N">NAM</button>
       <button type="button" class="top10-bottom-btn" data-top-region="T">TRUNG</button>
       <button type="button" class="top10-bottom-btn" data-top-region="B">BẮC</button>
     </div>
-    <div class="top10-method-note">Xếp theo tổng cược · Không phải xác suất trúng</div>
     <div data-pro-report="top10">${ttProPlaceholder()}</div>
   </section>`;
 
@@ -10352,18 +10350,17 @@ window.addEventListener('DOMContentLoaded',function(){
  function norm(s){return String(s||'').replace(/\s+/g,' ').trim().toUpperCase()}
  function setupTop10(){
    const all=[...document.querySelectorAll('div,section,article')];
-   const box=all.find(e=>/TOP 10 SỐ LỚN NHẤT/.test(norm(e.textContent)) &&
-     e.querySelectorAll('button').length>=3 &&
-     e.children.length>1);
+   const box=document.getElementById('top10Bottom') || all.find(e=>/TOP 10/.test(norm(e.textContent)) &&
+     e.querySelectorAll('button').length>=3 && e.children.length>1);
    if(!box||box.dataset.tshTop10)return;
    box.dataset.tshTop10='1';
-   const head=[...box.children].find(x=>/TOP 10 SỐ LỚN NHẤT/.test(norm(x.textContent)))||box.firstElementChild;
+   const head=[...box.children].find(x=>/TOP 10/.test(norm(x.textContent)))||box.firstElementChild;
    if(!head)return;
    head.classList.add('tsh-top10-head');
    box.classList.add('tsh-top10-collapsed');
    const toggle=document.createElement('button');
    toggle.type='button';toggle.className='tsh-top10-toggle';toggle.setAttribute('aria-controls','top10Bottom');
-   const syncToggle=()=>{const collapsed=box.classList.contains('tsh-top10-collapsed');toggle.textContent=collapsed?'▼ XEM TOP 10':'▲ ẨN TOP 10';toggle.setAttribute('aria-expanded',String(!collapsed));};
+   const syncToggle=()=>{const collapsed=box.classList.contains('tsh-top10-collapsed');toggle.textContent=collapsed?'▼ XEM':'▲ ẨN';toggle.setAttribute('aria-expanded',String(!collapsed));};
    toggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();box.classList.toggle('tsh-top10-collapsed');syncToggle();});
    head.appendChild(toggle);syncToggle();
  }
@@ -15472,6 +15469,16 @@ body:not([data-admin="true"]) #syntaxGuideEntry #appEditionBadge{display:none!im
 #top10Bottom .top10-rank-row{min-height:29px!important;padding:3px 5px!important;font-size:12px!important}
 #top10Bottom .top10-rank-row>b{font-size:13px!important}
 #top10Bottom .top10-rank-gross{font-size:12px!important}
+</style>
+
+<style id="top10-compact-toggle-v2">
+#top10Bottom{padding:8px!important;border:1px dashed #64748b!important;border-radius:14px!important}
+#top10Bottom .tsh-top10-head{display:flex!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important;gap:6px!important;margin:0!important;padding:2px 4px!important;text-align:left!important;min-height:38px!important}
+#top10Bottom .top10-title{flex:1 1 auto!important;margin:0!important;padding:2px 0!important;text-align:left!important;font-size:14px!important;line-height:1.1!important}
+#top10Bottom .top10-sub,#top10Bottom .top10-method-note{display:none!important}
+#top10Bottom .tsh-top10-toggle{flex:0 0 auto!important;min-height:30px!important;padding:4px 9px!important;border-radius:8px!important;font-size:11px!important;line-height:1!important}
+#top10Bottom .top10-buttons{margin:5px 0!important}
+#top10Bottom .top10-bottom-btn{min-height:30px!important;padding:4px 8px!important;font-size:11px!important}
 </style>
 </html>
 

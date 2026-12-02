@@ -9519,6 +9519,23 @@ sb.auth.onAuthStateChange((event)=>{
       all.forEach(x=>x.selected=ids.includes(x.id));write(all);alert('Đã COPY '+picked.length+' phơi. Sang Telegram và DÁN.');
     };
   }
+  const saveNoPrintButton=document.getElementById('savePhoiNoPrint');
+  saveNoPrintButton?.addEventListener('click',async e=>{
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if(saveNoPrintButton.disabled)return;
+    const oldLabel=saveNoPrintButton.textContent;
+    saveNoPrintButton.disabled=true;
+    saveNoPrintButton.textContent='⏳ ĐANG LƯU PHÔI...';
+    try{
+      await printPhoiToMac(false,false,false,false,true);
+    }catch(error){
+      alert('Không lưu được phôi: '+(error?.message||String(error)));
+    }finally{
+      saveNoPrintButton.disabled=false;
+      saveNoPrintButton.textContent=oldLabel;
+    }
+  });
   document.addEventListener('click',e=>{
     if(e.target.closest('#printPhoiPOS')){e.preventDefault();printPhoiToMac();}
     if(e.target.closest('#printPhoiBluetooth')){
@@ -9533,7 +9550,7 @@ sb.auth.onAuthStateChange((event)=>{
       else if(mode==='legacy')printPhoiToMac();
       else printPhoiToMac(true);
     }
-    if(e.target.closest('#savePhoiNoPrint')){e.preventDefault();printPhoiToMac(false,false,false,false,true);}
+
     if(e.target.closest('#printPhoiDirect')){e.preventDefault();printPhoiToMac(false,true);}
     if(e.target.closest('#openPrintHistory')){e.preventDefault();openHistory();}
     if(e.target.closest('#openBluetoothPrintManager')){e.preventDefault();try{if(typeof window.TSHBluetoothPrintManager?.open==='function')window.TSHBluetoothPrintManager.open();else openHistory();}catch(err){console.warn('Print manager fallback:',err);openHistory();}}
@@ -9551,7 +9568,7 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 </script>
 <script src="src/print-history-utils.js"></script>
-<script src="src/bluetooth-print-manager.js?v=20261202-manual-sync-delete-fix"></script>
+<script src="src/bluetooth-print-manager.js?v=20261202-save-only-direct-tap-v2"></script>
 <script>
 /* ===== QUAN LY MAY IN ===== */
 (function(){

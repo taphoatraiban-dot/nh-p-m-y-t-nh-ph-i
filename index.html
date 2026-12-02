@@ -5820,7 +5820,6 @@ async function getAllLotteryResults(requiredRegions){
     }
   }
   lotteryResults=next;
-  window.__lotteryPartialDraws=partial;
   sourceBadge('srcXosoApi',failures.length?'API: '+failures.join(' • '):partial.length?'API LIVE: '+partial.join(' • '):'API: đã đủ '+regions.join(', '),failures.length?'err':partial.length?'warn':'ok');
   if($('sourceCompare')){
     $('sourceCompare').textContent=failures.length?failures.join(' • '):partial.length?'ĐANG QUAY – '+partial.join(' • '):'Kết quả từ API xổ số riêng đã đủ số lượng.';
@@ -5829,8 +5828,12 @@ async function getAllLotteryResults(requiredRegions){
   if(failures.length){ window.__lotteryFailedRegions=failures; for(const f of failures){ const region=f.split(':')[0]; partial.push(region+' chưa lấy được KQ'); } } else window.__lotteryFailedRegions=[];
   if(partial.length){
     if(typeof liveQualityReport==='function'){const q=liveQualityReport(next,requestedDate);if(q.warnings.length)partial.push(...q.warnings.filter(x=>x.includes('thiếu ')).slice(0,5));}
+    window.__lotteryPartialDraws=partial;
     setStatus('KẾT QUẢ CHƯA ĐỦ: '+partial.join(' • ')+' — không chốt thắng/thua.','ok');
-  }else setStatus('Đã lấy đủ kết quả '+regions.join(' + ')+' ngày '+$('date').value+'.','ok');
+  }else{
+    window.__lotteryPartialDraws=[];
+    setStatus('Đã lấy đủ kết quả '+regions.join(' + ')+' ngày '+$('date').value+'.','ok');
+  }
   return lotteryResults;
 }
 

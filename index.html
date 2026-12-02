@@ -10400,6 +10400,13 @@ window.addEventListener('DOMContentLoaded',function(){
  }
  window.addEventListener('DOMContentLoaded',()=>{setupTop10();setupDates()});
  setTimeout(()=>{setupTop10();setupDates()},700);
+ // Top 10 được tạo sau khi bấm OK; theo dõi lúc khung xuất hiện rồi gắn thanh thu gọn.
+ const top10Observer=new MutationObserver(()=>{
+   setupTop10();
+   const current=document.getElementById('top10Bottom');
+   if(current?.dataset.tshTop10)top10Observer.disconnect();
+ });
+ if(document.documentElement)top10Observer.observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
 
@@ -15479,6 +15486,16 @@ body:not([data-admin="true"]) #syntaxGuideEntry #appEditionBadge{display:none!im
 #top10Bottom .tsh-top10-toggle{flex:0 0 auto!important;min-height:30px!important;padding:4px 9px!important;border-radius:8px!important;font-size:11px!important;line-height:1!important}
 #top10Bottom .top10-buttons{margin:5px 0!important}
 #top10Bottom .top10-bottom-btn{min-height:30px!important;padding:4px 8px!important;font-size:11px!important}
+</style>
+
+<style id="top10-visual-toggle-v3">
+#top10Bottom{padding:8px!important;border:1px solid #d9e4ef!important;border-radius:16px!important;background:linear-gradient(145deg,#f8fbff,#fff 48%,#f3f8ff)!important;box-shadow:0 4px 14px rgba(30,58,95,.08)!important}
+#top10Bottom .tsh-top10-head{display:flex!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important;gap:8px!important;margin:0 0 4px!important;padding:6px 8px!important;border-radius:11px!important;background:#eff6ff!important;text-align:left!important;min-height:42px!important}
+#top10Bottom .top10-title{flex:1 1 auto!important;margin:0!important;padding:2px 0!important;text-align:left!important;color:#234a7b!important;font-size:14px!important;line-height:1.1!important}
+#top10Bottom .tsh-top10-toggle{flex:0 0 auto!important;min-height:30px!important;padding:5px 10px!important;border:0!important;border-radius:999px!important;background:#2563eb!important;color:white!important;font-size:11px!important;line-height:1!important;box-shadow:0 2px 6px rgba(37,99,235,.2)!important}
+#top10Bottom .tsh-top10-toggle:active{background:#1d4ed8!important}
+#top10Bottom .top10-buttons{margin:5px 0!important}
+#top10Bottom .top10-bottom-btn{min-height:30px!important;padding:4px 8px!important;border-radius:8px!important;font-size:11px!important}
 </style>
 </html>
 

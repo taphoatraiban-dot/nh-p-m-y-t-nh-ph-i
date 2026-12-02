@@ -6,7 +6,7 @@ function init(){
  const anchor=document.getElementById('tgMemberInbox')||document.getElementById('tgForwardInbox');
  if(!anchor||document.getElementById('ottChat'))return;
  const panel=document.createElement('details');panel.id='ottChat';
- panel.innerHTML='<summary>💬 Telegram Chat</summary><p id="ottChatStatus" role="status">Mở khóa để xem hội thoại.</p><form id="ottChatGate"><div class="ott-chat-row"><input id="ottChatPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" aria-label="PIN Chat 4 số" placeholder="PIN Chat 4 số" required><input id="ottChatConfirm" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Xác nhận PIN Chat" placeholder="Nhập lại PIN mới" hidden><button id="ottChatUnlock" type="submit">Mở Chat</button></div></form><div id="ottChatUnlocked" hidden><div class="ott-chat-row"><select id="ottChatMode" aria-label="Loại hội thoại"><option value="all">Tất cả hội thoại</option><option value="group">Nhóm</option><option value="private">Cá nhân</option></select><button id="ottChatSound" type="button">Bật âm báo</button><button id="ottChatRefresh" type="button">Làm mới</button><button id="ottChatLock" type="button">Khóa Chat</button></div><div id="ottChatSearchWrap"><input id="ottChatSearch" type="search" placeholder="Tìm người hoặc nhóm…" aria-label="Tìm hội thoại"><div id="ottChatTabs" class="ott-chat-row"><button type="button" data-mode="private">Cá nhân</button><button type="button" data-mode="group">Nhóm</button><button type="button" data-mode="all">Tất cả</button></div></div><div id="ottChatBody"><nav id="ottChatConversations" aria-label="Danh sách hội thoại"></nav><div id="ottChatThread"><div class="ott-chat-row"><button id="ottChatBack" type="button">← Trở lại</button><strong id="ottChatHeading">Chọn hội thoại</strong></div><div class="ott-chat-row" id="ottChatDeleteTools"><button type="button" id="ottChatSelect">Chọn tin</button><button type="button" id="ottChatSelectAll">Chọn tất cả</button><button type="button" id="ottChatCopy">Sao chép (0)</button><button type="button" id="ottChatDelete" hidden>Xóa tin đã chọn (0)</button><button type="button" id="ottChatCancel" hidden>Hủy chọn</button></div><div id="ottChatDeleteConfirm" role="dialog" aria-modal="true" aria-label="Xác nhận ẩn tin" hidden><p id="ottChatDeleteQuestion"></p><div class="ott-chat-row"><button type="button" id="ottChatConfirmDelete">Xóa khỏi CUNCUN</button><button type="button" id="ottChatKeep">Giữ lại</button></div></div><div id="ottChatMessages" aria-label="Tin nhắn"></div><form id="ottChatCompose"><textarea id="ottChatText" maxlength="4096" aria-label="Nội dung tin nhắn" placeholder="Nhập tin nhắn Telegram…" required></textarea><div class="ott-chat-row"><button id="ottChatSend" type="button">Gửi Telegram</button><small>Đưa tin vào nhập phơi để kiểm tra thủ công.</small></div></form></div></div></div>';
+ panel.innerHTML='<summary>💬 Telegram Chat</summary><p id="ottChatStatus" role="status">Đang tải Telegram Chat…</p><div class="ott-chat-row"><select id="ottChatMode" aria-label="Loại hội thoại"><option value="all">Tất cả hội thoại</option><option value="group">Nhóm</option><option value="private">Cá nhân</option></select><button id="ottChatSound" type="button">Bật âm báo</button><button id="ottChatRefresh" type="button">Làm mới</button></div><div id="ottChatSearchWrap"><input id="ottChatSearch" type="search" placeholder="Tìm người hoặc nhóm…" aria-label="Tìm hội thoại"><div id="ottChatTabs" class="ott-chat-row"><button type="button" data-mode="private">Cá nhân</button><button type="button" data-mode="group">Nhóm</button><button type="button" data-mode="all">Tất cả</button></div></div><div id="ottChatBody"><nav id="ottChatConversations" aria-label="Danh sách hội thoại"></nav><div id="ottChatThread"><div class="ott-chat-row"><button id="ottChatBack" type="button">← Trở lại</button><strong id="ottChatHeading">Chọn hội thoại</strong></div><div class="ott-chat-row" id="ottChatDeleteTools"><button type="button" id="ottChatSelect">Chọn tin</button><button type="button" id="ottChatSelectAll">Chọn tất cả</button><button type="button" id="ottChatCopy">Sao chép (0)</button><button type="button" id="ottChatDelete" hidden>Xóa tin đã chọn (0)</button><button type="button" id="ottChatCancel" hidden>Hủy chọn</button></div><div id="ottChatDeleteConfirm" role="dialog" aria-modal="true" aria-label="Xác nhận ẩn tin" hidden><p id="ottChatDeleteQuestion"></p><div class="ott-chat-row"><button type="button" id="ottChatConfirmDelete">Xóa khỏi CUNCUN</button><button type="button" id="ottChatKeep">Giữ lại</button></div></div><div id="ottChatMessages" aria-label="Tin nhắn"></div><form id="ottChatCompose"><textarea id="ottChatText" maxlength="4096" aria-label="Nội dung tin nhắn" placeholder="Nhập tin nhắn Telegram…" required></textarea><div class="ott-chat-row"><button id="ottChatSend" type="button">Gửi Telegram</button><small>Đưa tin vào nhập phơi để kiểm tra thủ công.</small></div></form></div></div></div>';
  // Mirror the connected VPS Telegram account from the existing authenticated inbox.
  const connected=document.createElement('div');connected.id='ottChatConnectedAccount';
  connected.setAttribute('role','status');
@@ -39,7 +39,7 @@ function init(){
   refresh.textContent='↻';refresh.title='Làm mới';refresh.setAttribute('aria-label','Làm mới');
   const menu=document.createElement('details');menu.id='ottChatMenu';
   const toggle=document.createElement('summary');toggle.textContent='⋯';toggle.setAttribute('aria-label','Tùy chọn Chat');
-  menu.append(toggle,panel.querySelector('#ottChatSound'),panel.querySelector('#ottChatLock'));
+  menu.append(toggle,panel.querySelector('#ottChatSound'));
   controls.append(refresh,menu);
   const notify=document.createElement('button');notify.id='ottChatNotification';notify.type='button';
   notify.textContent='Thông báo';notify.title='Bật thông báo khi đóng phần mềm';
@@ -81,7 +81,7 @@ function init(){
  }
 
  const el=id=>panel.querySelector('#ottChat'+id),status=t=>{el('Status').textContent=t;};
- let ticket='',userId='',expires=0,epoch=0,hasPin=true,busy=false,sending=false,chatId=null,groups=[],jobs=[],messages=[],seen=new Set(),baseline=false,audio=null,sound=true;
+ let ticket='',userId='',epoch=0,busy=false,sending=false,chatId=null,groups=[],jobs=[],messages=[],seen=new Set(),baseline=false,audio=null,sound=true;
  let selecting=false,deleting=false,swipedChatId=null;const selected=new Set();
  const pending=new Map();
  const drafts=new Map();
@@ -100,11 +100,9 @@ function init(){
   const res=await fetch(SUPABASE_URL+'/functions/v1/telegram-chat?action='+action,{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json','x-chat-ticket':proof},body:JSON.stringify(body)});
   const data=await res.json();if(!res.ok||!data.success)throw Object.assign(Error(data.error||'Không thể kết nối Chat'),{status:res.status});return data;
  }
- function lock(revoke=true){
-  const previous=ticket;if(revoke&&previous)api('lock',{},previous).catch(()=>{});
-  el('DeleteConfirm').hidden=true;epoch++;ticket='';expires=0;chatId=null;groups=[];messages=[];jobs=[];seen.clear();baseline=false;latestNotices=[];readKeys.clear();drafts.clear();pending.clear();selected.clear();selecting=false;updateDeleteTools();
-  view();el('Text').value='';el('Pin').value='';el('Confirm').value='';el('Messages').replaceChildren();el('Conversations').replaceChildren();
-  el('Unlocked').hidden=true;el('Gate').hidden=false;status('Chat đã khóa. Nhập PIN để mở lại.');
+ function lock(){
+  el('DeleteConfirm').hidden=true;epoch++;ticket='';chatId=null;groups=[];messages=[];jobs=[];seen.clear();baseline=false;latestNotices=[];readKeys.clear();drafts.clear();pending.clear();selected.clear();selecting=false;updateDeleteTools();
+  view();el('Text').value='';el('Messages').replaceChildren();el('Conversations').replaceChildren();el('Unlocked').hidden=false;status('');
  }
  function fail(e){if([401,403,423].includes(e.status))lock(false);status(e.message||'Không thể kết nối Chat');}
  function restoreSound(uid){try{sound=localStorage.getItem('ott_chat_sound:'+uid)!=='off';}catch{}el('Sound').textContent=sound?'Tắt âm báo':'Bật âm báo';el('Sound').setAttribute('aria-pressed',String(sound));}
@@ -122,7 +120,7 @@ function init(){
   el('Delete').textContent='Xóa tin đã chọn ('+selected.size+')';el('Delete').disabled=deleting||!selected.size;el('Cancel').disabled=deleting;
  }
  async function clearConversation(target,name){
-  if(deleting||!ticket)return;
+  if(deleting)return;
   deleting=true;const proof=ticket;
   try{
    await api('clear-chat',{chat_id:target});
@@ -202,12 +200,11 @@ function init(){
   root.scrollTop=atBottom?root.scrollHeight:oldScroll;
  }
  async function load(){
-  if(!allowed()){if(ticket)lock(false);return;}
-  if(!ticket||busy||deleting||!el('DeleteConfirm').hidden||document.hidden||!panel.open)return;
-  if(Date.now()>=expires){lock();return;}
+  if(!allowed()){lock();return;}
+  if(busy||deleting||!el('DeleteConfirm').hidden||document.hidden||!panel.open)return;
   busy=true;const version=epoch;
   try{
-   const fresh=await api('read',chatId===null?{}:{chat_id:chatId});if(version!==epoch||!ticket)return;
+   const fresh=await api('read',chatId===null?{}:{chat_id:chatId});if(version!==epoch)return;
    groups=fresh.groups;jobs=fresh.jobs;messages=fresh.messages;
    if(chatId!==null&&!groups.some(g=>g.chat_id===chatId)){chatId=null;messages=[];}
    const signals=fresh.notices||[];latestNotices=signals;if(chatId!==null)markRead(chatId);
@@ -217,12 +214,7 @@ function init(){
    draw();status('');
   }catch(e){if(version===epoch)fail(e);}finally{busy=false;}
  }
- async function gate(){const version=epoch;try{const x=await api('status');if(version!==epoch)return;hasPin=x.has_pin;el('Confirm').hidden=hasPin;el('Unlock').textContent=hasPin?'Mở Chat':'Tạo PIN & mở Chat';status(hasPin?'Nhập PIN Chat 4 số.':'Tạo PIN Chat 4 số và nhập lại để xác nhận.');}catch(e){fail(e);}}
- el('Gate').onsubmit=async e=>{e.preventDefault();if(el('Unlock').disabled)return;const pin=el('Pin').value;if(!/^\d{4}$/.test(pin)){status('PIN phải đúng 4 số');return;}if(!hasPin&&pin!==el('Confirm').value){status('Hai lần nhập PIN không khớp');return;}
-  el('Unlock').disabled=true;const version=epoch;
-  try{const x=await api('unlock',{pin,create:!hasPin});if(version!==epoch)return;ticket=x.ticket;expires=Date.now()+x.expires_in*1000;el('Pin').value='';el('Confirm').value='';el('Gate').hidden=true;el('Unlocked').hidden=false;await load();}catch(err){fail(err);}finally{el('Unlock').disabled=false;}
- };
- async function sendTelegram(e){if(e){e.preventDefault();e.stopPropagation();}status('Đang kiểm tra yêu cầu gửi Telegram…');if(sending){status('Tin trước đang gửi, vui lòng đợi phản hồi.');return;}if(chatId===null||!ticket){status('Hãy mở khóa và chọn hội thoại trước khi gửi.');return;}const text=el('Text').value;if(!text.trim()){status('Hãy nhập nội dung tin nhắn.');return;}
+ async function sendTelegram(e){if(e){e.preventDefault();e.stopPropagation();}status('Đang kiểm tra yêu cầu gửi Telegram…');if(sending){status('Tin trước đang gửi, vui lòng đợi phản hồi.');return;}if(chatId===null){status('Hãy chọn hội thoại trước khi gửi.');return;}const text=el('Text').value;if(!text.trim()){status('Hãy nhập nội dung tin nhắn.');return;}
   // Keep UUID after a lost response so pressing Send retries the same job.
   if(!pending.has(chatId)||pending.get(chatId).text!==text)pending.set(chatId,{id:crypto.randomUUID(),chat_id:chatId,text});
   const job=pending.get(chatId),version=epoch,proof=ticket;sending=true;el('Send').disabled=true;status('Đang gửi tới máy chủ Telegram…');
@@ -258,13 +250,13 @@ function init(){
  };
  el('Cancel').onclick=()=>{el('DeleteConfirm').hidden=true;selecting=false;selected.clear();updateDeleteTools();draw();};
  el('Delete').onclick=()=>{
-  if(chatId===null||!selected.size||!ticket||deleting)return;
+  if(chatId===null||!selected.size||deleting)return;
   el('DeleteQuestion').textContent='Ẩn '+selected.size+' tin khỏi CUNCUN? Tin gốc trên Telegram vẫn giữ nguyên.';
   el('DeleteConfirm').hidden=false;el('Keep').focus();
  };
  el('Keep').onclick=()=>{el('DeleteConfirm').hidden=true;el('Delete').focus();};
  el('ConfirmDelete').onclick=async()=>{
-  if(chatId===null||!selected.size||!ticket||deleting)return;
+  if(chatId===null||!selected.size||deleting)return;
   const ids=[...selected],target=chatId,proof=ticket;deleting=true;epoch++;el('DeleteConfirm').hidden=true;updateDeleteTools();el('ConfirmDelete').disabled=true;
   try{
    await api('hide',{chat_id:target,message_ids:ids});
@@ -274,17 +266,17 @@ function init(){
   }catch(e){if(ticket===proof)fail(e);}
   finally{deleting=false;el('ConfirmDelete').disabled=false;updateDeleteTools();}
  };
- el('Lock').onclick=()=>{lock();gate();};el('Refresh').onclick=load;
+ el('Refresh').onclick=load;
  el('Search').oninput=()=>draw();
  for(const b of el('Tabs').querySelectorAll('button'))b.onclick=()=>{el('Mode').value=b.dataset.mode;el('Mode').onchange();};
  el('Back').onclick=()=>{if(chatId!==null)drafts.set(chatId,el('Text').value);chatId=null;epoch++;messages=[];selected.clear();selecting=false;updateDeleteTools();el('Text').value='';draw();load();};
  el('Mode').onchange=()=>{if(deleting)return;el('DeleteConfirm').hidden=true;if(chatId!==null)drafts.set(chatId,el('Text').value);chatId=null;epoch++;messages=[];selected.clear();selecting=false;updateDeleteTools();el('Text').value='';draw();load();};
- panel.addEventListener('toggle',()=>{if(panel.open){if(ticket)load();else gate();}else lock();});
+ panel.addEventListener('toggle',()=>{if(panel.open)load();else lock();})
  sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(userId&&session?.user.id!==userId)){lock(false);userId='';}});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
  window.addEventListener('cuncun:edition-changed',()=>{if(!allowed()){lock(false);panel.open=false;connected.textContent='🔒 Telegram chỉ dành cho PRO / ADMIN';}else syncConnectedAccount();});
  window.addEventListener('cuncun:telegram-ready',()=>syncConnectedAccount());
- window.addEventListener('pagehide',()=>lock());setInterval(()=>{if(ticket&&Date.now()>=expires)lock();else load();},1000);
+ window.addEventListener('pagehide',()=>lock());setInterval(load,1000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

@@ -15454,10 +15454,13 @@ body:not([data-admin="true"]) #appDrawer .cuncun-group .drawer-section[hidden]{d
 body:not([data-admin="true"]) #appDrawer .cuncun-group[hidden]{display:none!important;visibility:hidden!important}
 </style>
 <style id="hide-customer-drawer-menu-v1">body #appDrawer .cuncun-group .drawer-section.customers{display:none!important;visibility:hidden!important}</style>
-<style id="hide-print-actions-standard-v1">
-body:not([data-edition="pro"]) #tshPrintActionGrid #printPhoiDirect,
-body:not([data-edition="pro"]) #tshPrintActionGrid #savePhoiNoPrint,
-body:not([data-edition="pro"]) #tshPrintActionGrid #openBluetoothPrintManager{display:none!important;visibility:hidden!important}
+<style id="hide-print-actions-nonadmin-v2">
+body:not([data-admin="true"]) #tshPrintActionGrid #printPhoiDirect,
+body:not([data-admin="true"]) #tshPrintActionGrid #savePhoiNoPrint,
+body:not([data-admin="true"]) #tshPrintActionGrid #openBluetoothPrintManager{display:none!important;visibility:hidden!important}
+</style>
+<style id="standard-top10-permission-v1">
+body:not([data-admin="true"]):not([data-edition="pro"]) #top10Bottom{display:none!important;visibility:hidden!important}
 </style>
 <style id="hide-member-version-names-and-telegram-chat-v1">
 body:not([data-admin="true"]) #syntaxGuideEntry #appEditionBadge{display:none!important;visibility:hidden!important}

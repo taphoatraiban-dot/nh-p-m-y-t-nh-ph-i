@@ -7252,10 +7252,11 @@ function saveMonthlyStat(x){
   localStorage.setItem(MONTH_STATS_KEY,JSON.stringify(a));
 }
 function statSigned(v){v=Math.round(Number(v)||0);return `<span class="${v<0?'stats-minus':'stats-plus'}">${v>0?'+':''}${money(v)}</span>`}
+function statAverage(v){v=Number(v)||0;return `<span class="${v<0?'stats-minus':'stats-plus'}">${v>0?'+':''}${Math.abs(v).toLocaleString('vi-VN',{maximumFractionDigits:1})}k</span>`}
 function openStatistics(){
   document.getElementById('statsOverlay')?.remove();
   const ov=document.createElement('div');ov.id='statsOverlay';ov.className='stats-overlay';
-  ov.innerHTML=`<div class="stats-modal"><div class="stats-head"><b>THỐNG KÊ KHÁCH</b><button class="stats-close" id="statsClose">×</button></div><div class="ts-backup-tools"><button type="button" id="tsBackupExport">⬇ Sao lưu</button><button type="button" id="tsBackupImport">⬆ Khôi phục</button><input type="file" id="tsBackupFile" accept="application/json,.json" hidden></div><div class="stats-filters"><button class="stats-filter active" data-days="8">8 NGÀY</button><button class="stats-filter" data-days="30">30 NGÀY</button><button class="stats-filter" data-days="60">60 NGÀY</button><button class="stats-filter" data-range="month">THÁNG</button></div><div id="statsMonthPicker" style="display:none;padding:9px 12px;background:#fff;border-bottom:1px solid #e2e8f0"><label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800">Chọn tháng <input id="statsMonth" type="month" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px"></label></div><div id="statsBody"></div></div>`;
+  ov.innerHTML=`<div class="stats-modal"><div class="stats-head"><b>THỐNG KÊ KHÁCH</b><button class="stats-close" id="statsClose">×</button></div><div class="ts-backup-tools"><button type="button" id="tsBackupExport">⬇ Sao lưu</button><button type="button" id="tsBackupImport">⬆ Khôi phục</button><input type="file" id="tsBackupFile" accept="application/json,.json" hidden></div><div class="stats-filters"><button class="stats-filter active" data-days="8">8 NGÀY</button><button class="stats-filter" data-days="30">30 NGÀY</button><button class="stats-filter" data-days="60">60 NGÀY</button><button class="stats-filter" data-range="month">THÁNG</button></div><div id="statsMonthPicker" style="display:none;padding:9px 12px;background:#fff;border-bottom:1px solid #e2e8f0"><label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800">Chọn tháng <input id="statsMonth" type="month" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px"></label></div><div id="statsPeriodNote" style="padding:8px 12px;background:#f8fafc;color:#475569;font-size:12px;line-height:1.45"></div><div id="statsBody"></div></div>`;
   document.body.appendChild(ov);
   let days=8,showCo=false,range='days';
   const nowMonth=new Date();
@@ -7266,21 +7267,47 @@ function openStatistics(){
   const render=()=>{
     const body=document.getElementById('statsBody'); if(!body)return;
     const all=readMonthlyStats();
-    let data;
+    const today=new Date();today.setHours(0,0,0,0);
+    const isoDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    let periodStart,periodEnd,previousStart,previousEnd,periodDays,periodTitle;
     if(range==='month'){
-      data=all.filter(v=>String(v.date||'').slice(0,7)===monthValue);
+      const [year,month]=monthValue.split('-').map(Number);
+      const monthLastDay=new Date(year,month,0).getDate();
+      const thisMonth=year===today.getFullYear()&&month===today.getMonth()+1;
+      const endDay=thisMonth?today.getDate():monthLastDay;
+      periodStart=new Date(year,month-1,1);
+      periodEnd=new Date(year,month-1,endDay);
+      const previousLastDay=new Date(year,month-1,0).getDate();
+      const previousEndDay=thisMonth?Math.min(endDay,previousLastDay):previousLastDay;
+      previousStart=new Date(year,month-2,1);
+      previousEnd=new Date(year,month-2,previousEndDay);
+      periodDays=endDay;
+      periodTitle=monthValue+(thisMonth?' đến ngày '+String(endDay).padStart(2,'0'):'');
     }else{
-      const today=new Date(); today.setHours(23,59,59,999); const from=new Date(today);from.setDate(from.getDate()-days+1);from.setHours(0,0,0,0);
-      data=all.filter(v=>{const d=new Date((v.date||'')+'T12:00:00');return d>=from&&d<=today});
+      periodDays=days;
+      periodEnd=new Date(today);
+      periodStart=new Date(today);periodStart.setDate(periodStart.getDate()-days+1);
+      previousEnd=new Date(periodStart);previousEnd.setDate(previousEnd.getDate()-1);
+      previousStart=new Date(previousEnd);previousStart.setDate(previousStart.getDate()-days+1);
+      periodTitle=days+' ngày gần nhất';
     }
+    const startKey=isoDay(periodStart),endKey=isoDay(periodEnd),previousStartKey=isoDay(previousStart),previousEndKey=isoDay(previousEnd);
+    const data=all.filter(v=>String(v.date||'').slice(0,10)>=startKey&&String(v.date||'').slice(0,10)<=endKey);
+    const previousData=all.filter(v=>String(v.date||'').slice(0,10)>=previousStartKey&&String(v.date||'').slice(0,10)<=previousEndKey);
+    const periodNote=document.getElementById('statsPeriodNote');
+    if(periodNote)periodNote.textContent='Kỳ đang xem: '+periodTitle+' ('+startKey.split('-').reverse().join('/')+'–'+endKey.split('-').reverse().join('/')+'). So sánh với kỳ liền trước cùng độ dài; số liệu là Thu/Bù theo bảng TỔNG NGÀY, không cộng số dư CŨ.';
     const names=[...new Set([...Object.keys(window.v3Customers||{}),...Object.keys(typeof v3Customers==='object'?v3Customers:{}),...data.map(v=>v.name)].filter(Boolean))];
     if(!names.length){body.innerHTML='<div class="stats-empty">Chưa có dữ liệu thống kê.</div>';return;}
     body.innerHTML=names.map((name,idx)=>{
       const rows=data.filter(v=>v.name===name).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-      const sum=(path)=>rows.reduce((z,r)=>z+(Number(path(r))||0),0);
-      const n=sum(r=>r.N?.thu),t=sum(r=>r.T?.thu),b=sum(r=>r.B?.thu),tot=sum(r=>r.totalThu);
-      const cn=sum(r=>r.commissionBy?.N),ct=sum(r=>r.commissionBy?.T),cb=sum(r=>r.commissionBy?.B),cco=sum(r=>r.totalCommission);
-      return `<details class="stats-customer" ${idx===0?'open':''}><summary><span>${htmlEsc(name)}</span><span>${rows.length} ngày • ${statSigned(tot)}</span></summary><button class="stats-co-toggle" data-co-toggle>${showCo?'TẮT CÒ':'HIỆN CÒ'}</button><div class="stats-wrap"><table class="stats-table"><thead><tr><th>Ngày</th><th>MN +/-</th><th>MT +/-</th><th>MB +/-</th><th class="stats-co-col ${showCo?'':'stats-hide-co'}">Cò MN</th><th class="stats-co-col ${showCo?'':'stats-hide-co'}">Cò MT</th><th class="stats-co-col ${showCo?'':'stats-hide-co'}">Cò MB</th><th class="stats-co-col ${showCo?'':'stats-hide-co'}">Cò</th><th>Tổng +/-</th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${String(r.date).split('-').reverse().join('/')}</td><td>${statSigned(r.N?.thu)}</td><td>${statSigned(r.T?.thu)}</td><td>${statSigned(r.B?.thu)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(r.commissionBy?.N)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(r.commissionBy?.T)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(r.commissionBy?.B)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(r.totalCommission)}</td><td>${statSigned(r.totalThu)}</td></tr>`).join(''):'<tr><td colspan="9" class="stats-empty">Chưa có dữ liệu trong khoảng này.</td></tr>'}</tbody><tfoot><tr class="stats-total"><td>TỔNG</td><td>${statSigned(n)}</td><td>${statSigned(t)}</td><td>${statSigned(b)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(cn)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(ct)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(cb)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(cco)}</td><td>${statSigned(tot)}</td></tr></tfoot></table></div></details>`;
+      const sum=(source,path)=>source.reduce((z,r)=>z+(Number(path(r))||0),0);
+      const n=sum(rows,r=>r.N?.thu),t=sum(rows,r=>r.T?.thu),b=sum(rows,r=>r.B?.thu),tot=sum(rows,r=>r.totalThu);
+      const cn=sum(rows,r=>r.commissionBy?.N),ct=sum(rows,r=>r.commissionBy?.T),cb=sum(rows,r=>r.commissionBy?.B),cco=sum(rows,r=>r.totalCommission);
+      const prevRows=previousData.filter(v=>v.name===name);
+      const prevTotal=sum(prevRows,r=>r.totalThu),delta=tot-prevTotal;
+      const activeDays=new Set(rows.map(r=>r.date)).size,previousActiveDays=new Set(prevRows.map(r=>r.date)).size;
+      const averagePerDay=periodDays?tot/periodDays:0,previousAverage=periodDays?prevTotal/periodDays:0;
+      return `<details class="stats-customer" ${idx===0?'open':''}><summary><span>${htmlEsc(name)}</span><span>${activeDays} ngày có phơi • ${statSigned(tot)}</span></summary><div style="padding:7px 11px;background:#f8fafc;color:#475569;font-size:12px;line-height:1.5">TB/ngày lịch: ${statAverage(averagePerDay)} · Kỳ trước: ${previousActiveDays?statSigned(prevTotal)+' ('+previousActiveDays+' ngày có phơi)':'chưa có dữ liệu'} · Chênh lệch: ${statSigned(delta)} · TB kỳ trước/ngày: ${statAverage(previousAverage)}</div><button class="stats-co-toggle" data-co-toggle>${showCo?'TẮT CÒ':'HIỆN CÒ'}</button><div class="stats-wrap"><table class="stats-table"><thead><tr><th>Ngày</th><th>MN +/-</th><th>MT +/-</th><th>MB +/-</th><th class="stats-co-col ${showCo?'':'stats-hide-co'}">Cò MN</th><th class="stats-co-col ${showCo?'':'stats-hide-co'}">Cò MT</th><th class="stats-co-col ${showCo?'':'stats-hide-co'}">Cò MB</th><th class="stats-co-col ${showCo?'':'stats-hide-co'}">Cò</th><th>Tổng +/-</th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td>${String(r.date).split('-').reverse().join('/')}</td><td>${statSigned(r.N?.thu)}</td><td>${statSigned(r.T?.thu)}</td><td>${statSigned(r.B?.thu)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(r.commissionBy?.N)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(r.commissionBy?.T)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(r.commissionBy?.B)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(r.totalCommission)}</td><td>${statSigned(r.totalThu)}</td></tr>`).join(''):'<tr><td colspan="9" class="stats-empty">Chưa có dữ liệu trong khoảng này.</td></tr>'}</tbody><tfoot><tr class="stats-total"><td>TỔNG</td><td>${statSigned(n)}</td><td>${statSigned(t)}</td><td>${statSigned(b)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(cn)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(ct)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(cb)}</td><td class="stats-co-col ${showCo?'':'stats-hide-co'}">${statSigned(cco)}</td><td>${statSigned(tot)}</td></tr></tfoot></table></div></details>`;
     }).join('');
     body.querySelectorAll('[data-co-toggle]').forEach(btn=>btn.onclick=()=>{showCo=!showCo;render()});
   };

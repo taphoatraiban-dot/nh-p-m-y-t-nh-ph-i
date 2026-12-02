@@ -1701,7 +1701,7 @@ async function ttLoadProReports(rows,totals){
     el.innerHTML='<div class="legacy-table-wrap"><table class="sample-type-table"><thead><tr><th>Loại</th><th>Tổng</th><th>Trúng</th><th>Thu/Bù</th></tr></thead><tbody>'+stats.map(tr).join('')+tr(total)+'</tbody></table></div>';
    }else{
     const selected=document.querySelector('.top10-bottom-btn.active')?.dataset.topRegion||'N';
-    el.innerHTML=['N','T','B'].map(r=>{const sorted=(data.top10||[]).filter(x=>x.region===r).slice().sort((a,b)=>{const ai=order.indexOf(a.type),bi=order.indexOf(b.type);return (ai<0?99:ai)-(bi<0?99:bi)||String(a.type).localeCompare(String(b.type),'vi');});return '<div class="top10-region-content" data-top-content="'+r+'" style="display:'+(r===selected?'block':'none')+'"><div class="top10-list">'+sorted.map(x=>'<section class="top10-type"><b>'+htmlEsc(x.type)+'</b><div class="top10-rank-head"><span>Hạng</span><span>Số</span><span>Tổng cược</span></div><div class="top10-rank-list">'+(x.items||[]).map((n,i)=>'<div class="top10-rank-row"><span class="top10-rank-number">'+(i+1)+'</span><b>'+htmlEsc(n.num)+'</b><span class="top10-rank-gross">'+money(n.gross)+'</span></div>').join('')+'</div></section>').join('')+'</div></div>';}).join('');
+    el.innerHTML=['N','T','B'].map(r=>{const sorted=(data.top10||[]).filter(x=>x.region===r).slice().sort((a,b)=>{const ai=order.indexOf(a.type),bi=order.indexOf(b.type);return (ai<0?99:ai)-(bi<0?99:bi)||String(a.type).localeCompare(String(b.type),'vi');});return '<div class="top10-region-content" data-top-content="'+r+'" style="display:'+(r===selected?'block':'none')+'"><div class="top10-list"><div class="top10-rank-head"><span>#</span><span>Số</span><span>Tổng cược</span></div>'+sorted.map(x=>'<section class="top10-type"><b>'+htmlEsc(x.type)+'</b><div class="top10-rank-list">'+(x.items||[]).map((n,i)=>'<div class="top10-rank-row"><span class="top10-rank-number">'+(i+1)+'</span><b>'+htmlEsc(n.num)+'</b><span class="top10-rank-gross">'+money(n.gross)+'</span></div>').join('')+'</div></section>').join('')+'</div></div>';}).join('');
    }
   }
  }catch(e){
@@ -7078,14 +7078,14 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
 
   // TOP 10: một bảng duy nhất, đặt sau toàn bộ chi tiết Nam/Trung/Bắc.
   const top10BottomHtml = `<section class="top10-box top10-bottom-box" id="top10Bottom">
-    <div class="top10-title">TOP 10 SỐ LỚN NHẤT THEO TIỀN CƯỢC<br>MỖI LOẠI · TẤT CẢ BẢNG <span class="tt-customer-name tt-name-top10" ${ttShowNames?'':'hidden'}>— ${ttCustomerName}</span></div>
+    <div class="top10-title">TOP 10 · CƯỢC CAO <span class="tt-customer-name tt-name-top10" ${ttShowNames?'':'hidden'}>— ${ttCustomerName}</span></div>
     <div class="top10-sub">Chọn miền để xem bảng xếp hạng</div>
     <div class="top10-buttons">
       <button type="button" class="top10-bottom-btn active" data-top-region="N">NAM</button>
       <button type="button" class="top10-bottom-btn" data-top-region="T">TRUNG</button>
       <button type="button" class="top10-bottom-btn" data-top-region="B">BẮC</button>
     </div>
-    <div class="top10-method-note">Xếp riêng theo miền và từng loại cược, dựa trên tổng tiền cược cộng dồn. Đây là phơi đã nhập, không phải xác suất trúng.</div>
+    <div class="top10-method-note">Xếp theo tổng cược · Không phải xác suất trúng</div>
     <div data-pro-report="top10">${ttProPlaceholder()}</div>
   </section>`;
 
@@ -15456,6 +15456,22 @@ body:not([data-admin="true"]) #syntaxGuideEntry #appEditionBadge{display:none!im
 #top10Bottom .tsh-top10-head{cursor:default!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:center!important;gap:8px!important}
 #top10Bottom .tsh-top10-toggle{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:38px!important;padding:7px 12px!important;border:1px solid #93c5fd!important;border-radius:10px!important;background:#eff6ff!important;color:#1d4ed8!important;font-size:12px!important;font-weight:900!important;cursor:pointer!important;touch-action:manipulation!important}
 #top10Bottom .tsh-top10-toggle:active{background:#dbeafe!important}
+</style>
+
+<style id="top10-compact-mobile-v1">
+#top10Bottom .top10-title{padding:5px 4px!important;font-size:15px!important;line-height:1.25!important}
+#top10Bottom .top10-sub{margin:2px 0 5px!important;font-size:11px!important}
+#top10Bottom .top10-buttons{gap:6px!important;margin:5px 0!important}
+#top10Bottom .top10-bottom-btn{min-height:34px!important;padding:5px 9px!important;font-size:12px!important}
+#top10Bottom .top10-method-note{margin:4px 0 7px!important;padding:0!important;border:0!important;background:transparent!important;color:#64748b!important;font-size:11px!important;line-height:1.3!important}
+#top10Bottom .top10-list{display:block!important}
+#top10Bottom .top10-rank-head,#top10Bottom .top10-rank-row{grid-template-columns:30px minmax(40px,1fr) auto!important;gap:5px!important;align-items:center!important}
+#top10Bottom .top10-rank-head{min-height:27px!important;margin:0!important;padding:3px 5px!important;border-radius:6px;background:#f1f5f9;color:#64748b;font-size:10px!important}
+#top10Bottom .top10-type{min-width:0!important;margin:0!important;padding:3px 0!important;border:0!important;border-bottom:1px solid #e2e8f0!important;border-radius:0!important;background:transparent!important}
+#top10Bottom .top10-type>b{display:block!important;margin:3px 5px!important;color:#1e3a5f;font-size:11px!important;line-height:1.2!important}
+#top10Bottom .top10-rank-row{min-height:29px!important;padding:3px 5px!important;font-size:12px!important}
+#top10Bottom .top10-rank-row>b{font-size:13px!important}
+#top10Bottom .top10-rank-gross{font-size:12px!important}
 </style>
 </html>
 

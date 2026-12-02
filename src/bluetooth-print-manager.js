@@ -23,6 +23,8 @@
     // If a user explicitly started a sync, also send the tombstone through the attached bridge.
     ids.forEach(id=>{try{root.CuncunRecentPhoiHooks?.deleted(id);}catch{}});
   }
+  const cleanSlipText=value=>String(value??'')
+    .replace(/\\r\\n/g,'\n').replace(/\\n/g,'\n').replace(/\\r/g,'\n');
   function region(item) {
     const norm=value=>String(value||'').toLocaleLowerCase('vi').normalize('NFD')
       .replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')
@@ -144,7 +146,7 @@
           const items=sourceRows.filter(x=>region(x)===r).slice().sort((a,b)=>stamp(a)-stamp(b));
           const ids=items.map(x=>String(x.id));
           const copied=items.filter(x=>copiedIds.has(String(x.id)));
-          const body=items.map(x=>String(x.raw||utils.message(x))).filter(Boolean).join('\n\n');
+          const body=items.map(x=>cleanSlipText(x.raw||utils.message(x))).filter(Boolean).join('\n\n');
           const deleteCopied=copied.length
             ?'<button type="button" data-action="delete-copied" data-ids="'+escape(copied.map(x=>x.id).join(','))+'" style="'+btn+'background:#fee2e2;color:#991b1b">🗑 Xóa đã copy ('+copied.length+')</button>'
             :'';
@@ -217,7 +219,7 @@
         } else if (action === 'copy-group' || action === 'copy-group-region') {
           const ids=(button.dataset.ids||'').split(',');const targets=entries.filter(x=>ids.includes(String(x.id))).sort((a,b)=>stamp(a)-stamp(b));
           if(!targets.length){notify('Nhóm này không còn tin để sao chép.');return;}
-          await copyToClipboard(targets.map(x=>String(x.raw||utils.message(x))).join('\n\n'));
+          await copyToClipboard(targets.map(x=>cleanSlipText(x.raw||utils.message(x))).join('\n\n'));
           targets.forEach(x=>{copiedIds.add(String(x.id));x.copiedAt=Date.now()});write(entries);render();notify('Đã sao chép '+targets.length+' tin'+(button.dataset.region?' '+button.dataset.region:'')+'.');
         } else if (action === 'delete-copied') {
           const ids=(button.dataset.ids||'').split(',');const targets=entries.filter(x=>ids.includes(String(x.id))&&copiedIds.has(String(x.id)));
@@ -240,7 +242,7 @@
         } else if (action === 'copy-region' || action === 'copy-selected') {
           const rows=entries.filter(x=>region(x)===activeRegion&&(action==='copy-region'||selected.has(String(x.id)))).sort((a,b)=>stamp(a)-stamp(b));
           if(!rows.length){notify('Không có tin nào để sao chép.');return;}
-          await copyToClipboard(rows.map(x=>String(x.raw||utils.message(x))).join('\n\n'));
+          await copyToClipboard(rows.map(x=>cleanSlipText(x.raw||utils.message(x))).join('\n\n'));
           alert('Đã sao chép '+rows.length+' tin '+activeRegion+'.');
         } else if (action === 'delete-region' || action === 'delete-selected') {
           const targets=entries.filter(x=>region(x)===activeRegion&&(action==='delete-region'||selected.has(String(x.id))));

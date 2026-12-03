@@ -1214,7 +1214,7 @@ window.openOttGuideImages=open;const original=get("syntaxGuideOpen");if(original
     </label>
     <label style="font-weight:600">Thời hạn
      <select id="unifiedLicenseTerm" style="width:100%;box-sizing:border-box;margin-top:6px">
-      <option value="1m">1 tháng</option><option value="3m">3 tháng</option><option value="6m">6 tháng</option><option value="12m">12 tháng</option><option value="custom">Tùy chỉnh số ngày</option>
+      <option value="1m">1 tháng</option><option value="3m">3 tháng</option><option value="6m">6 tháng</option><option value="12m">12 tháng</option><option value="permanent">Vĩnh viễn</option><option value="custom">Tùy chỉnh số ngày</option>
      </select>
     </label>
     <label id="unifiedCustomDaysWrap" style="display:none;font-weight:600">Nhập số ngày
@@ -1232,7 +1232,7 @@ window.openOttGuideImages=open;const original=get("syntaxGuideOpen");if(original
    <div id="phoneAdminSection" style="margin-top:14px;border-top:1px solid #cbd5e1;padding-top:12px">
  <div style="display:none" aria-hidden="true">
  <input id="phoneAdminSearch" type="tel">
- <select id="phoneAdminTerm"><option value="1m">1 tháng</option><option value="3m">3 tháng</option><option value="6m">6 tháng</option><option value="12m">12 tháng</option></select>
+ <select id="phoneAdminTerm"><option value="1m">1 tháng</option><option value="3m">3 tháng</option><option value="6m">6 tháng</option><option value="12m">12 tháng</option><option value="permanent">Vĩnh viễn</option></select>
  <button type="button" id="phoneAdminRefresh">Tải</button><button type="button" id="phoneAdminFind">Tìm</button>
  </div>
  <div class="muted" style="font-size:12px">Danh sách tài khoản SĐT phù hợp sẽ hiển thị bên dưới để Admin xác nhận.</div>
@@ -1776,7 +1776,7 @@ function ttRenderCompactLicense(data){
  ttApplyEdition(data);
  const el=document.getElementById('ttLicenseCompact');if(!el)return;
  if(!data||!data.success){el.textContent='HẠN: CHƯA RÕ';el.dataset.state='unknown';return;}
- if(data.is_admin){el.textContent='HẠN: VÔ THỜI HẠN';el.dataset.state='active';return;}
+ if(data.is_admin||data.is_permanent||(data.expires_at==null&&data.active===true)){el.textContent=data.is_admin?'HẠN: VÔ THỜI HẠN':'HẠN: VĨNH VIỄN';el.dataset.state='active';return;}
  const exp=data.expires_at?new Date(data.expires_at):null;
  const valid=exp&&!Number.isNaN(exp.getTime());
  const days=valid?Math.max(0,Math.ceil((exp.getTime()-Date.now())/86400000)):Number(data.days_left);
@@ -1861,6 +1861,8 @@ async function checkLicense(){
   }
   if(data.is_admin){
     $("licenseState").textContent="BẢN QUYỀN: ADMIN • VÔ THỜI HẠN";
+  }else if(data.is_permanent||data.expires_at==null){
+    $("licenseState").textContent="BẢN QUYỀN: VĨNH VIỄN";
   }else{
     const exp=data.expires_at?new Date(data.expires_at).toLocaleDateString("vi-VN"):"—";
     $("licenseState").textContent=`BẢN QUYỀN: CÒN ${data.days_left} NGÀY • HẾT HẠN ${exp}`;
@@ -1982,7 +1984,7 @@ $("phoneApprovedRefresh").onclick=phoneApprovedLoad;
 $("phoneApprovedSearch").addEventListener("input",phoneApprovedRender);
 async function phoneAdminChange(account,action){
  const term=$("phoneAdminTerm").value;
- if(!confirm((action==="approve"?(account.status==="approved"?"Gia hạn ":"Cấp quyền "):"Khóa ")+account.phone_e164+(action==="approve"?" • "+term:"")+"?"))return;
+ const termLabel=term==="permanent"?"Vĩnh viễn":term;if(!confirm((action==="approve"?(account.status==="approved"?"Gia hạn ":"Cấp quyền "):"Khóa ")+account.phone_e164+(action==="approve"?" • "+termLabel:"")+"?"))return;
  try{await phoneAdminRequest(action,{user_id:account.user_id,term});phoneAdminMessage("Đã cập nhật "+account.phone_e164);await phoneAdminLoad();}
  catch(e){phoneAdminMessage(e.message,true);}
 }
@@ -2004,7 +2006,7 @@ $("unifiedLicenseSubmit").onclick=async()=>{
  }else{
    const phone=value.replace(/[\\s().-]/g,"");
    if(!/^(0[0-9]{9}|\\+84[0-9]{9})$/.test(phone)){hint.textContent="Số điện thoại không hợp lệ.";return;}
-   if(term==="custom"){hint.textContent="Cấp quyền SĐT hiện chỉ hỗ trợ các gói tháng. Hãy chọn 1, 3, 6 hoặc 12 tháng; chưa cấp quyền.";return;}
+   if(term==="custom"){hint.textContent="Cấp quyền SĐT hiện hỗ trợ gói tháng hoặc Vĩnh viễn; chưa cấp quyền.";return;}
    $("phoneAdminSearch").value=phone.replace(/[^0-9]/g,"");
    hint.textContent="Đang tìm tài khoản SĐT. Chọn Cấp quyền/Gia hạn trong danh sách bên dưới.";
    await phoneAdminLoad();
@@ -8664,20 +8666,21 @@ function mainDrawsForCross2(row){
    }
    const email=String(document.getElementById('otherDeviceEmail')?.value||'').trim().toLowerCase();
    const days=Number(document.getElementById('otherDeviceDays')?.value||30);
+   const permanent=document.getElementById('unifiedLicenseTerm')?.value==='permanent';
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
      if(st){st.className='status err';st.textContent='Nhập đúng Gmail của khách.';}
      return;
    }
-   if(!Number.isFinite(days)||days<1){
+   if(!permanent&&(!Number.isFinite(days)||days<1)){
      if(st){st.className='status err';st.textContent='Số ngày cấp phải từ 1 ngày.';}
      return;
    }
    if(st){st.className='status';st.textContent='Đang cấp quyền...';}
    try{
-     const {data,error}=await sb.rpc('admin_reserve_email',{p_email:email,p_days:days,p_note:'Cấp quyền máy khách'});
+     const {data,error}=await sb.rpc('admin_reserve_email',{p_email:email,p_days:permanent?null:days,p_permanent:permanent,p_note:'Cấp quyền máy khách'});
      if(error) throw error;
      if(!data?.ok) throw new Error(data?.message||'Không cấp được quyền.');
-     if(st){st.className='status ok';st.textContent=`✅ Đã cấp quyền ${email} • ${days} ngày.`;}
+     if(st){st.className='status ok';st.textContent=permanent?`✅ Đã cấp quyền VĨNH VIỄN cho ${email}.`:`✅ Đã cấp quyền ${email} • ${days} ngày.`;}
      if(typeof loadDeviceList==='function') loadDeviceList();
      const inp=document.getElementById('otherDeviceEmail'); if(inp) inp.value='';
    }catch(e){

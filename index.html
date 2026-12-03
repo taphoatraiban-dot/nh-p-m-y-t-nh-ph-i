@@ -4737,14 +4737,14 @@ function parseBets(){
  // Không để bộ chuẩn hóa Telegram làm rơi số đầu khi nhóm đứng sau dấu chấm phẩy:
  // 3045b1; 691.683,045xc6 -> phải có đủ 691xc6, 683xc6, 045xc6.
  {
-   const sourceLines=_raw2057.replace(/\\r\\n?/g,'\\n').split('\\n');
-   const lines=text.split('\\n');
+   const sourceLines=_raw2057.replace(/\r\n?/g,'\n').split('\n');
+   const lines=text.split('\n');
    const isHeader=s=>/^(?:[234]dm[nt]|hn|mb|hanoi|btre|btr|bentre|vtau|blieu|bacleu|tpho|dnai|ctho|st|dt|cmau|vl|bd|tg|kg|ag|tn)$/i.test(s.trim());
-   const groupRe=/(?:^|[.;])\\s*((?:\\d{3}\\s*[.,]\\s*)+\\d{3})\\s*xc\\s*(\\d+(?:[,.]\\d+)?)n?\\s*\\.?/gi;
+   const groupRe=/(?:^|[.;])\s*((?:\d{3}\s*[.,]\s*)+\d{3})\s*xc\s*(\d+(?:[,.]\d+)?)n?\s*\.?/gi;
    for(let i=0;i<sourceLines.length;i++){
      groupRe.lastIndex=0;
      for(const m of sourceLines[i].matchAll(groupRe)){
-       const nums=m[1].split(/\\s*[.,]\\s*/).filter(n=>/^\\d{3}$/.test(n));
+       const nums=m[1].split(/\s*[.,]\s*/).filter(n=>/^\d{3}$/.test(n));
        if(nums.length<2)continue;
        let header='',occurrence=0;
        for(let k=0;k<i;k++)if(isHeader(sourceLines[k])){
@@ -4762,7 +4762,7 @@ function parseBets(){
        const stake=m[2].replace(',','.');
        const counts=new Map();
        for(let k=start+1;k<end;k++){
-         const existing=lines[k].trim().match(/^(\\d{3})xc(\\d+(?:[,.]\\d+)?)n?\\.?$/i);
+         const existing=lines[k].trim().match(/^(\d{3})xc(\d+(?:[,.]\d+)?)n?\.?$/i);
          if(existing&&existing[2].replace(',','.')===stake)counts.set(existing[1],(counts.get(existing[1])||0)+1);
        }
        const needed=new Map();
@@ -4775,7 +4775,7 @@ function parseBets(){
        if(missing.length){lines.splice(end,0,...missing);}
      }
    }
-   text=lines.join('\\n');
+   text=lines.join('\n');
  }
  for(let line of text.split("\n")){
   let s=line.trim(); if(!s) continue;

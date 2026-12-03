@@ -4191,7 +4191,7 @@ function parseBets(){
  // Tách trên nội dung gốc trước bước chuẩn hóa, để b1,691 thành hai nhóm.
  const _splitPhoi=_sourcePhoi.split('\n').map(line=>line.replace(
   /((?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*\d+(?:[,.][05])?)\s*[,;]\s*\.*\s*(?=\d{2,4}(?:[.,]\d{2,4})*\s*(?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*\d)/gi,
-  '$1;\n'
+  '$1.\n'
  )).join('\n');
  const _forgivingInput=cuncunForgivingExtraSeparators(_splitPhoi);
  const _fractionErrors=[];

@@ -7421,7 +7421,7 @@ function openStatistics(){
           <div class="stats-metric"><small>THU/BÙ · LỜI/LỖ</small>${statSigned(tot)}</div>
           <div class="stats-metric"><small>TIỀN CÒ</small>${statSigned(monthCommission)}</div>
           <div class="stats-metric"><small>NGÀY CÓ PHƠI</small><b>${activeDays}</b></div>
-          <div class="stats-metric"><small>CHÊNH LỆCH SO VỚI KỲ TRƯỚC</small>${statSigned(delta)}</div>
+          <div class="stats-metric"><small>CHÊNH LỆCH SO VỚI KỲ TRƯỚC</small>${prevRows.length?statSigned(delta):'<span class="stats-muted">Chưa có kỳ trước để so sánh</span>'}</div>
           <div class="stats-metric"><small>SỐ DƯ ĐẦU KỲ</small>${rows.length&&rows.every(r=>r.balanceVersion===1&&r.openingBalance!==null)?statSigned(rows[0].openingBalance):'<span class="stats-muted">Chưa đủ dữ liệu</span>'}</div>
           <div class="stats-metric"><small>SỐ DƯ CUỐI KỲ</small>${rows.length&&rows.every(r=>r.balanceVersion===1&&r.closingBalance!==null)?statSigned(rows[rows.length-1].closingBalance):'<span class="stats-muted">Chưa đủ dữ liệu</span>'}</div>
         </div><p class="stats-muted" style="padding:0 9px">Số dư lấy từ bảng tổng kết cuối ngày. Chênh lệch so với cùng kỳ trước dựa trên tổng Thu/Bù; dữ liệu cũ chưa lưu số dư sẽ báo “Chưa đủ dữ liệu”.</p><button type="button" data-export-month style="margin:4px 9px 10px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;font-weight:800">⬇ Xuất báo cáo khách này (CSV)</button>${monthTable}

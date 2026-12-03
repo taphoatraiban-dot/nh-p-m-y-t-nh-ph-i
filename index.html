@@ -7326,9 +7326,9 @@ function statAverage(v){v=Number(v)||0;return `<span class="${v<0?'stats-minus':
 function openStatistics(){
   document.getElementById('statsOverlay')?.remove();
   const ov=document.createElement('div');ov.id='statsOverlay';ov.className='stats-overlay';
-  ov.innerHTML=`<div class="stats-modal"><div class="stats-head"><b>THỐNG KÊ KHÁCH</b><button class="stats-close" id="statsClose">×</button></div><details class="stats-backup"><summary>🗃 Sao lưu dữ liệu</summary><div class="ts-backup-tools"><button type="button" id="tsBackupExport">⬇ Sao lưu</button><button type="button" id="tsBackupImport">⬆ Khôi phục</button><input type="file" id="tsBackupFile" accept="application/json,.json" hidden></div></details><div id="statsMonthPicker" style="display:block;padding:7px 10px;background:#fff;border-bottom:1px solid #e2e8f0"><label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px">THÁNG <input id="statsMonth" type="month" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px"></label></div><div id="statsPeriodNote" style="padding:8px 12px;background:#f8fafc;color:#475569;font-size:12px;line-height:1.45"></div><div id="statsBody"></div></div>`;
+  ov.innerHTML=`<div class="stats-modal"><div class="stats-head"><b>THỐNG KÊ KHÁCH</b><button class="stats-close" id="statsClose">×</button></div><details class="stats-backup"><summary>🗃 Sao lưu dữ liệu</summary><div class="ts-backup-tools"><button type="button" id="tsBackupExport">⬇ Sao lưu</button><button type="button" id="tsBackupImport">⬆ Khôi phục</button><input type="file" id="tsBackupFile" accept="application/json,.json" hidden></div></details><div class="stats-filters" role="group" aria-label="Khoảng thống kê"><button type="button" class="stats-filter" data-range="days" data-days="8">8 NGÀY</button><button type="button" class="stats-filter" data-range="days" data-days="30">30 NGÀY</button><button type="button" class="stats-filter" data-range="days" data-days="60">60 NGÀY</button><button type="button" class="stats-filter active" data-range="month">THEO THÁNG</button></div><div id="statsMonthPicker" style="display:block;padding:7px 10px;background:#fff;border-bottom:1px solid #e2e8f0"><label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px">THÁNG <input id="statsMonth" type="month" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px"></label></div><div id="statsPeriodNote" style="padding:8px 12px;background:#f8fafc;color:#475569;font-size:12px;line-height:1.45"></div><div id="statsBody"></div></div>`;
   document.body.appendChild(ov);
-  let showCo=false,range='month',selectedCustomer='',customerQuery='',customerSort='name';
+  let showCo=false,range='month',days=8,selectedCustomer='',customerQuery='',customerSort='name';
   const nowMonth=new Date();
   let monthValue=nowMonth.getFullYear()+'-'+String(nowMonth.getMonth()+1).padStart(2,'0');
   const monthInput=ov.querySelector('#statsMonth');
@@ -7337,13 +7337,13 @@ function openStatistics(){
   const render=()=>{
     const body=document.getElementById('statsBody'); if(!body)return;
     const sum=(items,selector)=>items.reduce((total,item)=>total+(Number(selector(item))||0),0);
-    const exportCustomerCsv=(name,rows)=>{
+    const exportCustomerCsv=(name,rows,periodLabel)=>{
       const cell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
-      const lines=[['Tháng',monthValue],['Khách hàng',name],[],['Ngày','Tiền xác MN','Tiền trúng MN','Thu/Bù MN','Tiền xác MT','Tiền trúng MT','Thu/Bù MT','Tiền xác MB','Tiền trúng MB','Thu/Bù MB','Tổng tiền xác','Tổng tiền trúng','Tổng Thu/Bù','Tiền cò','Số dư đầu ngày','Số dư cuối ngày']];
+      const lines=[['Khoảng thời gian',periodLabel],['Khách hàng',name],[],['Ngày','Tiền xác MN','Tiền trúng MN','Thu/Bù MN','Tiền xác MT','Tiền trúng MT','Thu/Bù MT','Tiền xác MB','Tiền trúng MB','Thu/Bù MB','Tổng tiền xác','Tổng tiền trúng','Tổng Thu/Bù','Tiền cò','Số dư đầu ngày','Số dư cuối ngày']];
       rows.forEach(r=>lines.push([r.date,r.N?.gross,r.N?.win,r.N?.thu,r.T?.gross,r.T?.win,r.T?.thu,r.B?.gross,r.B?.win,r.B?.thu,r.totalGross,r.totalWin,r.totalThu,r.totalCommission,r.openingBalance,r.closingBalance]));
       lines.push(['TỔNG',sum(rows,r=>r.N?.gross),sum(rows,r=>r.N?.win),sum(rows,r=>r.N?.thu),sum(rows,r=>r.T?.gross),sum(rows,r=>r.T?.win),sum(rows,r=>r.T?.thu),sum(rows,r=>r.B?.gross),sum(rows,r=>r.B?.win),sum(rows,r=>r.B?.thu),sum(rows,r=>r.totalGross),sum(rows,r=>r.totalWin),sum(rows,r=>r.totalThu),sum(rows,r=>r.totalCommission),'','']);
       const blob=new Blob(['\uFEFF'+lines.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
-      const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='thong-ke-'+String(name).replace(/[^a-z0-9-_]+/gi,'-')+'-'+monthValue+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='thong-ke-'+String(name).replace(/[^a-z0-9-_]+/gi,'-')+'-'+String(periodLabel).replace(/[^a-z0-9-_]+/gi,'-')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
     };
     const all=readMonthlyStats();
     const today=new Date();today.setHours(0,0,0,0);
@@ -7395,7 +7395,7 @@ function openStatistics(){
     const customerCards=filteredNames().map(name=>`<option value="${names.indexOf(name)}" ${selectedCustomer===name?'selected':''}>${htmlEsc(name)}</option>`).join('');
     const detailHtml=(()=>{
       const name=selectedCustomer;
-      if(!name||!names.includes(name))return '<div class="stats-detail-empty">Chọn tên khách ở danh sách để xem bảng chi tiết tháng.</div>';
+      if(!name||!names.includes(name))return '<div class="stats-detail-empty">Chọn tên khách ở danh sách để xem bảng chi tiết.</div>';
       const rows=data.filter(v=>v.name===name).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
       const n=sum(rows,r=>r.N?.thu),t=sum(rows,r=>r.T?.thu),b=sum(rows,r=>r.B?.thu),tot=sum(rows,r=>r.totalThu);
       const nGross=sum(rows,r=>r.N?.gross),tGross=sum(rows,r=>r.T?.gross),bGross=sum(rows,r=>r.B?.gross);
@@ -7406,7 +7406,8 @@ function openStatistics(){
       const monthCommission=sum(rows,r=>r.totalCommission);
       const tableRow=(label,gross,win,thu,commission,total=false)=>`<tr class="${total?'stats-table-total':''}"><th>${label}</th><td>${money(gross)}</td><td>${money(win)}</td><td>${statSigned(thu)}</td><td>${statSigned(commission)}</td></tr>`;
       const tableHead='<thead><tr><th>Miền</th><th>Tiền xác</th><th>Tiền trúng</th><th>Thu/Bù</th><th>Tiền cò</th></tr></thead>';
-      const monthTable=`<section class="stats-month-total"><h4>TỔNG CẢ THÁNG</h4><div class="stats-table-scroll"><table class="stats-data-table">${tableHead}<tbody>${tableRow('MN',nGross,nWin,n,sum(rows,r=>r.commissionBy?.N))}${tableRow('MT',tGross,tWin,t,sum(rows,r=>r.commissionBy?.T))}${tableRow('MB',bGross,bWin,b,sum(rows,r=>r.commissionBy?.B))}${tableRow('TỔNG',sum(rows,r=>r.totalGross),sum(rows,r=>r.totalWin),tot,monthCommission,true)}</tbody></table></div></section>`;
+      const periodSummaryLabel=range==='month'?'TỔNG CẢ THÁNG':'TỔNG '+days+' NGÀY';
+      const monthTable=`<section class="stats-month-total"><h4>${periodSummaryLabel}</h4><div class="stats-table-scroll"><table class="stats-data-table">${tableHead}<tbody>${tableRow('MN',nGross,nWin,n,sum(rows,r=>r.commissionBy?.N))}${tableRow('MT',tGross,tWin,t,sum(rows,r=>r.commissionBy?.T))}${tableRow('MB',bGross,bWin,b,sum(rows,r=>r.commissionBy?.B))}${tableRow('TỔNG',sum(rows,r=>r.totalGross),sum(rows,r=>r.totalWin),tot,monthCommission,true)}</tbody></table></div></section>`;
       const dayCards=rows.length?rows.map(r=>{
         const gross=Number(r.totalGross)||0,win=Number(r.totalWin)||0,thu=Number(r.totalThu)||0,commission=Number(r.totalCommission)||0;
         const dateLabel=String(r.date).split('-').reverse().join('/');
@@ -7414,9 +7415,9 @@ function openStatistics(){
           <summary class="stats-day-summary"><span>${dateLabel}</span><b>${money(gross)}</b><b>${money(win)}</b>${statSigned(thu)}${statSigned(commission)}</summary>
           <div class="stats-table-scroll"><table class="stats-data-table">${tableHead}<tbody>${tableRow('MN',r.N?.gross,r.N?.win,r.N?.thu,r.commissionBy?.N)}${tableRow('MT',r.T?.gross,r.T?.win,r.T?.thu,r.commissionBy?.T)}${tableRow('MB',r.B?.gross,r.B?.win,r.B?.thu,r.commissionBy?.B)}${tableRow('TỔNG',gross,win,thu,commission,true)}</tbody></table></div>
         </details>`;
-      }).join(''):'<div class="stats-empty">Tháng này chưa có ngày phát sinh.</div>';
+      }).join(''):range==='month'?'<div class="stats-empty">Tháng này chưa có ngày phát sinh.</div>':'<div class="stats-empty">Khoảng ngày này chưa có dữ liệu.</div>';
       const dayHead='<div class="stats-day-head"><span>Ngày</span><span>Xác</span><span>Trúng</span><span>Thu/Bù</span><span>Cò</span></div>';
-      return `<div class="stats-detail-title">BẢNG THÁNG · ${htmlEsc(name)}</div>
+      return `<div class="stats-detail-title">${range==='month'?'BẢNG THÁNG · '+htmlEsc(name):'BẢNG '+days+' NGÀY GẦN NHẤT · '+htmlEsc(name)}</div>
         <div class="stats-customer-summary" style="grid-template-columns:repeat(2,minmax(0,1fr))">
           <div class="stats-metric"><small>THU/BÙ · LỜI/LỖ</small>${statSigned(tot)}</div>
           <div class="stats-metric"><small>TIỀN CÒ</small>${statSigned(monthCommission)}</div>
@@ -7447,7 +7448,7 @@ function openStatistics(){
     body.querySelector('#statsCustomerSearch')?.addEventListener('input',e=>{customerQuery=e.target.value;refillCustomers()});
     body.querySelector('#statsCustomerSort')?.addEventListener('change',e=>{customerSort=e.target.value;refillCustomers()});
     customerSelect?.addEventListener('change',e=>{selectedCustomer=names[Number(e.target.value)]||'';render()});
-    body.querySelector('[data-export-month]')?.addEventListener('click',()=>exportCustomerCsv(selectedCustomer,data.filter(v=>v.name===selectedCustomer).sort((a,b)=>String(a.date).localeCompare(String(b.date)))));
+    body.querySelector('[data-export-month]')?.addEventListener('click',()=>exportCustomerCsv(selectedCustomer,data.filter(v=>v.name===selectedCustomer).sort((a,b)=>String(a.date).localeCompare(String(b.date))),periodTitle));
     body.querySelectorAll('[data-co-toggle]').forEach(btn=>btn.onclick=()=>{showCo=!showCo;render()});
   };
   tsAttachBackupTools(ov);

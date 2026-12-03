@@ -4188,8 +4188,13 @@ function cuncunForgivingExtraSeparators(raw){
 }
 function parseBets(){
  const _sourcePhoi=String($('bets')?.value||'').replace(/\r/g,'');
+ // Cố định riêng cú pháp B xong đến nhóm XC: 5678b5,789xc5 -> 5678b5. / 789xc5.
+ const _commaBeforeXc=_sourcePhoi.replace(
+  /(\d{2,4}\s*b\s*\d+(?:[,.][05])?n?)\s*[,;]\s*(?=\d{3}(?:[.,]\d{3})*\s*xc\s*\d)/gi,
+  '$1.\\n'
+ );
  // Tách trên nội dung gốc trước bước chuẩn hóa, để b1,691 thành hai nhóm.
- const _splitPhoi=_sourcePhoi.split('\n').map(line=>line.replace(
+ const _splitPhoi=_commaBeforeXc.split('\n').map(line=>line.replace(
   /((?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*\d+(?:[,.][05])?)\s*[,;]\s*\.*\s*(?=\d{2,4}(?:[.,]\d{2,4})*\s*(?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*\d)/gi,
   '$1.\n'
  )).join('\n');

@@ -4179,6 +4179,10 @@ function cuncunForgivingExtraSeparators(raw){
   v=v.replace(/(\d{2,4})[.,;:/_|!?~•-]{2,}(?=\d{2,4}(?:\D|$))/g,'$1.');
   // Extra punctuation between a number and an explicit bet function.
   v=v.replace(/(\d{2,4})[.,;:/_|!?~•-]{2,}(?=(?:bdao|xcdao|xdao|xduoi|xdau|dd|da|xc|b)\s*\d)/gi,'$1');
+  // Missing semicolon: a comma after a complete wager ends that function
+  // when the following text begins another number list + wager code.
+  // The decimal comma inside the stake (0,5 / 1,5) stays part of the amount.
+  v=v.replace(/((?:bdao|xcdao|xdao|xduoi|xdau|dd|da|xc|b|de|g1|dau|duoi|x)\s*\d+(?:[.,]\d+)?n?\s*\.?)\s*,\s*(?=\d{2,}(?:[.,]\d{2,})*\s*(?:bdao|xcdao|xdao|xduoi|xdau|dd|da|xc|b|de|g1|dau|duoi|x)\s*\d)/gi,'$1; ');
   return v;
  }).join('\n');
 }

@@ -4199,7 +4199,7 @@ function parseBets(){
   const re=/(?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*(\d+)[,.](\d+)(?:n)?(?=\s*(?:[.;]|$))/gi;
   for(const m of line.matchAll(re)){
    if(m[2]!=='5')
-    _fractionErrors.push('Dòng '+(index+1)+': Mức cược thập phân chỉ nhận 0,5 hoặc 1,5; phát hiện "'+m[0].trim()+'". Không tính tiền.');
+    _fractionErrors.push('Dòng '+(index+1)+': Phần thập phân của mức cược chỉ nhận 5 (ví dụ 0,5; 1,5; 62,5); phát hiện "'+m[0].trim()+'". Không tính tiền.');
   }
  });
  if(_fractionErrors.length)return {rows:[],errors:_fractionErrors};
@@ -4732,6 +4732,50 @@ function parseBets(){
        text=rawLines[0]+'\n'+match[1].replace(/\s*\.\s*/g,'.')+'da'+match[2]+'.';
      }
    }
+ }
+ // FINAL INVARIANT: giữ đủ mọi số XC 3 chữ số trong nhóm ngăn bằng dấu chấm/phẩy.
+ // Không để bộ chuẩn hóa Telegram làm rơi số đầu khi nhóm đứng sau dấu chấm phẩy:
+ // 3045b1; 691.683,045xc6 -> phải có đủ 691xc6, 683xc6, 045xc6.
+ {
+   const sourceLines=_raw2057.replace(/\\r\\n?/g,'\\n').split('\\n');
+   const lines=text.split('\\n');
+   const isHeader=s=>/^(?:[234]dm[nt]|hn|mb|hanoi|btre|btr|bentre|vtau|blieu|bacleu|tpho|dnai|ctho|st|dt|cmau|vl|bd|tg|kg|ag|tn)$/i.test(s.trim());
+   const groupRe=/(?:^|[.;])\\s*((?:\\d{3}\\s*[.,]\\s*)+\\d{3})\\s*xc\\s*(\\d+(?:[,.]\\d+)?)n?\\s*\\.?/gi;
+   for(let i=0;i<sourceLines.length;i++){
+     groupRe.lastIndex=0;
+     for(const m of sourceLines[i].matchAll(groupRe)){
+       const nums=m[1].split(/\\s*[.,]\\s*/).filter(n=>/^\\d{3}$/.test(n));
+       if(nums.length<2)continue;
+       let header='',occurrence=0;
+       for(let k=0;k<i;k++)if(isHeader(sourceLines[k])){
+         const h=sourceLines[k].trim();
+         if(!header || h!==header){header=h;occurrence=1;}
+         else occurrence++;
+       }
+       if(!header)continue;
+       let start=-1,seen=0;
+       for(let k=0;k<lines.length;k++)if(isHeader(lines[k])&&lines[k].trim().toLowerCase()===header.toLowerCase()){
+         seen++;if(seen===occurrence){start=k;break;}
+       }
+       if(start<0)continue;
+       let end=start+1;while(end<lines.length&&!isHeader(lines[end]))end++;
+       const stake=m[2].replace(',','.');
+       const counts=new Map();
+       for(let k=start+1;k<end;k++){
+         const existing=lines[k].trim().match(/^(\\d{3})xc(\\d+(?:[,.]\\d+)?)n?\\.?$/i);
+         if(existing&&existing[2].replace(',','.')===stake)counts.set(existing[1],(counts.get(existing[1])||0)+1);
+       }
+       const needed=new Map();
+       const missing=[];
+       for(const num of nums){
+         const n=(needed.get(num)||0)+1;needed.set(num,n);
+         const have=counts.get(num)||0;
+         if(have<n)missing.push(num+'xc'+m[2]+'.');
+       }
+       if(missing.length){lines.splice(end,0,...missing);}
+     }
+   }
+   text=lines.join('\\n');
  }
  for(let line of text.split("\n")){
   let s=line.trim(); if(!s) continue;

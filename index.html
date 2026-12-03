@@ -4740,7 +4740,7 @@ function parseBets(){
    const sourceLines=_raw2057.replace(/\r\n?/g,'\n').split('\n');
    const lines=text.split('\n');
    const isHeader=s=>/^(?:[234]dm[nt]|hn|mb|hanoi|btre|btr|bentre|vtau|blieu|bacleu|tpho|dnai|ctho|st|dt|cmau|vl|bd|tg|kg|ag|tn)$/i.test(s.trim());
-   const groupRe=/(?:^|[.;])\s*((?:\d{3}\s*[.,]\s*)+\d{3})\s*xc\s*(\d+(?:[,.]\d+)?)n?\s*\.?/gi;
+   const groupRe=/(?:^|[.,;])\s*((?:\d{3}\s*[.,]\s*)+\d{3})\s*xc\s*(\d+(?:[,.]\d+)?)n?\s*[.,;]?/gi;
    for(let i=0;i<sourceLines.length;i++){
      groupRe.lastIndex=0;
      for(const m of sourceLines[i].matchAll(groupRe)){

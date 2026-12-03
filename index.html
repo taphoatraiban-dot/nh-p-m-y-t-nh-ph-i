@@ -11673,64 +11673,97 @@ $v('v8DeleteCustomer').onclick=()=>bulkDelete(false);$v('v8DeleteAll').onclick=(
 
 
 <style id="tsh-debt-date-v1-style">
-#tshDateAnyWrap{display:flex;gap:5px;align-items:center;margin-top:5px}
-#tshDateAnyWrap input{width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:#111827;font-size:14px}
-#tshDebtMenu>h3{cursor:pointer;display:flex;justify-content:space-between;align-items:center}
-#tshDebtMenu .drawer-body{display:none;padding:10px 8px}
-#tshDebtMenu.tsh-debt-open .drawer-body{display:block}
-#tshDebtMenu button{cursor:pointer}
-.tsh-debt-inputs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.tsh-debt-inputs label{font-size:12px;font-weight:700}
-.tsh-debt-inputs input,.tsh-debt-inputs select{width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#111}
-.tsh-debt-inputs label:last-child{grid-column:1/-1}
-.tsh-debt-tablewrap{overflow-x:auto;max-height:360px;overflow-y:auto;margin-top:10px}
-.tsh-debt-table{width:100%;border-collapse:collapse;font-size:12px;min-width:530px;background:#fff;color:#111}
-.tsh-debt-table th,.tsh-debt-table td{border:1px solid #cbd5e1;padding:6px;text-align:left;vertical-align:top}
-.tsh-debt-table th{background:#f1f5f9;position:sticky;top:0}
-.tsh-debt-table button{font-size:11px;padding:4px;margin:2px}
-#tshDebtSummary{font-weight:800;margin:8px 0;color:#991b1b}
+#tshDebtMenu .drawer-body{padding:10px}
+#tshDebtMenu .tsh-debt-panel{display:grid;gap:10px}
+#tshDebtMenu .tsh-debt-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tshDebtMenu .tsh-debt-tools label,#tshDebtMenu .tsh-debt-inputs label{display:grid;gap:4px;font-size:12px;font-weight:700;color:#334155}
+#tshDebtMenu input,#tshDebtMenu select{width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#0f172a;font-size:14px}
+#tshDebtMenu .tsh-debt-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#tshDebtMenu .tsh-debt-stat{min-width:0;border:1px solid #e2e8f0;border-radius:10px;padding:9px;background:#f8fafc}
+#tshDebtMenu .tsh-debt-stat span{display:block;color:#64748b;font-size:11px}
+#tshDebtMenu .tsh-debt-stat b{display:block;margin-top:3px;color:#0f172a;font-size:15px;overflow-wrap:anywhere}
+#tshDebtMenu .tsh-debt-stat.balance{background:#fff7ed;border-color:#fed7aa}
+#tshDebtMenu .tsh-debt-stat.balance b{color:#9a3412}
+#tshDebtMenu .tsh-debt-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tshDebtMenu .tsh-debt-inputs label:last-of-type{grid-column:1/-1}
+#tshDebtMenu .tsh-debt-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+#tshDebtMenu .tsh-debt-actions button{flex:1 1 120px;min-height:38px;font-size:12px}
+#tshDebtMenu .tsh-debt-add{border:1px solid #dbe3ec;border-radius:10px;background:#fff}
+#tshDebtMenu .tsh-debt-add>summary,#tshDebtMenu .tsh-debt-history>summary{padding:10px;font-weight:800;cursor:pointer}
+#tshDebtMenu .tsh-debt-add-body{padding:0 9px 9px}
+#tshDebtMenu .tsh-debt-customer-list{display:grid;gap:6px}
+#tshDebtMenu .tsh-debt-customer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid #e2e8f0;border-radius:9px;background:#fff}
+#tshDebtMenu .tsh-debt-customer-name{font-size:13px;font-weight:700;min-width:0;overflow-wrap:anywhere}
+#tshDebtMenu .tsh-debt-customer-meta{display:block;color:#64748b;font-size:10px;font-weight:400;margin-top:3px}
+#tshDebtMenu .tsh-debt-customer-balance{white-space:nowrap;font-weight:800;color:#9a3412;font-size:13px}
+#tshDebtMenu .tsh-debt-history{border:1px solid #e2e8f0;border-radius:10px;background:#fff}
+#tshDebtMenu .tsh-debt-tablewrap{overflow:auto;max-height:340px}
+#tshDebtMenu .tsh-debt-table{width:100%;border-collapse:collapse;font-size:11px;min-width:600px;color:#0f172a}
+#tshDebtMenu .tsh-debt-table th,#tshDebtMenu .tsh-debt-table td{border-bottom:1px solid #e2e8f0;padding:7px;text-align:left;vertical-align:top}
+#tshDebtMenu .tsh-debt-table th{background:#f1f5f9;position:sticky;top:0;z-index:1}
+#tshDebtMenu .tsh-debt-table button{font-size:11px;padding:5px 7px;margin:2px}
+#tshDebtMenu .tsh-debt-empty{padding:10px;color:#64748b;font-size:12px}
+#tshDebtMenu #tshDebtStatus{font-size:11px;color:#64748b}
+@media(max-width:480px){#tshDebtMenu .tsh-debt-tools{grid-template-columns:1fr 1fr}#tshDebtMenu .tsh-debt-inputs{grid-template-columns:1fr 1fr}#tshDebtMenu .tsh-debt-customer{padding:8px}}
 </style>
 <script id="tsh-debt-date-v1-script">
 (function(){'use strict';
-const KEY='TSH_CONG_NO_CU_V1', $=id=>document.getElementById(id),money=n=>Number(n||0).toLocaleString('vi-VN')+' đ';
-const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const today=()=>{let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
-const load=()=>{try{let a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}};
-function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){alert('Không lưu được: '+e.message);return false}}
-function init(){
- // Use the single #daybar date selector; #date remains the canonical hidden value.
- const date=$('date');if(date){date.removeAttribute('min');date.removeAttribute('max');}
- const duplicate=$('tshDateAnyWrap');if(duplicate)duplicate.remove();
- if($('tshDebtMenu'))return;
- const anchor=document.querySelector('#appDrawer .drawer-section.stats-menu')||document.querySelector('#appDrawer .drawer-section');if(!anchor)return;
- const box=document.createElement('section');box.id='tshDebtMenu';box.className='drawer-section';
- box.innerHTML=`<h3 id="tshDebtHead" role="button" tabindex="0">📒 CÔNG NỢ KHÁCH HÀNG <span>＋</span></h3><div class="drawer-body">
- <div class="tsh-debt-inputs"><label>Ngày tháng<input id="tshDebtDate" type="date"></label><label>Tên khách<input id="tshDebtName" placeholder="Tên khách"></label><label>Loại nợ<select id="tshDebtType"><option value="old">Nợ cũ chưa trả</option><option value="new">Nợ mới</option><option value="payment">Khách trả tiền</option></select></label><label>Số tiền (đồng)<input id="tshDebtAmount" type="number" min="1" placeholder="500000"></label><label>Ghi chú<input id="tshDebtNote" placeholder="Ghi chú"></label></div>
- <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px"><button type="button" id="tshDebtSave" class="primary">＋ LƯU</button><button type="button" id="tshDebtCancel" style="display:none">HỦY SỬA</button><button type="button" id="tshDebtExport">⬇ SAO LƯU CSV</button></div>
- <div id="tshDebtSummary"></div><label style="display:block;font-weight:800">Tháng tổng hợp<input id="tshDebtMonth" type="month" style="margin-top:5px"></label>
- <div id="tshDebtMonthly" style="margin:9px 0"></div><div class="tsh-debt-tablewrap"><table class="tsh-debt-table"><thead><tr><th>STT</th><th>Ngày</th><th>Khách</th><th>Loại</th><th>Số tiền</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody id="tshDebtRows"></tbody></table></div>
- <small style="display:block;margin-top:8px">Lịch sử lưu tối đa theo nhu cầu 365 ngày và không tự xóa nợ chưa thanh toán. Hiện lưu trên trình duyệt này, chưa đồng bộ máy chủ. Nên sao lưu CSV định kỳ.</small></div>`;
- anchor.parentElement.insertBefore(box,anchor);$('tshDebtDate').value=today();$('tshDebtMonth').value=today().slice(0,7);
- let editId=null;const typeOf=x=>x.type||(x.paid?'paidlegacy':'old');
+ const KEY='TSH_CONG_NO_CU_V1', $=id=>document.getElementById(id), money=n=>Number(n||0).toLocaleString('vi-VN')+' đ';
+ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+ const load=()=>{try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}};
+ function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){alert('Không lưu được: '+e.message);return false}}
+ const typeOf=x=>x.type||(x.paid?'paidlegacy':'old');
  const signed=x=>typeOf(x)==='payment'?-Number(x.amount):typeOf(x)==='paidlegacy'?0:Number(x.amount);
- function reset(){editId=null;$('tshDebtDate').value=today();$('tshDebtName').value='';$('tshDebtAmount').value='';$('tshDebtNote').value='';$('tshDebtType').value='old';$('tshDebtSave').textContent='＋ LƯU';$('tshDebtCancel').style.display='none'}
- function render(){let a=load().sort((x,y)=>String(x.date).localeCompare(String(y.date))||Number(x.created||0)-Number(y.created||0));let month=$('tshDebtMonth').value, group=new Map(),total=0;
- a.forEach(x=>{let k=x.name.trim().toLocaleLowerCase('vi-VN'),g=group.get(k)||{name:x.name,opening:0,old:0,fresh:0,paid:0,balance:0};let v=Number(x.amount)||0,t=typeOf(x);if(x.date<month+'-01')g.opening+=signed(x);else if(x.date.startsWith(month)){if(t==='old')g.old+=v;else if(t==='new')g.fresh+=v;else if(t==='payment')g.paid+=v;}g.balance+=signed(x);group.set(k,g)});
- let groups=[...group.values()].filter(g=>g.opening||g.old||g.fresh||g.paid||g.balance);let overall=a.reduce((s,x)=>s+signed(x),0);$('tshDebtSummary').textContent='TỔNG CÒN NỢ TẤT CẢ KHÁCH: '+money(overall)+' • '+a.length+' giao dịch';
- let monthly=groups.map(g=>({...g,closing:g.opening+g.old+g.fresh-g.paid})).filter(g=>g.opening||g.old||g.fresh||g.paid);
- $('tshDebtMonthly').innerHTML='<b>TỔNG HỢP TỪNG KHÁCH TRONG THÁNG '+esc(month)+'</b><div class="tsh-debt-tablewrap"><table class="tsh-debt-table"><thead><tr><th>Khách</th><th>Nợ đầu kỳ</th><th>Nợ cũ thêm</th><th>Nợ mới</th><th>Đã trả</th><th>Còn nợ cuối tháng</th></tr></thead><tbody>'+ (monthly.length?monthly.map(g=>`<tr><td>${esc(g.name)}</td><td>${money(g.opening)}</td><td>${money(g.old)}</td><td>${money(g.fresh)}</td><td>${money(g.paid)}</td><td><b>${money(g.closing)}</b></td></tr>`).join(''):'<tr><td colspan="6">Chưa có phát sinh tháng này</td></tr>')+'</tbody></table></div>';
- let rows=a.filter(x=>x.date.startsWith(month)).reverse();$('tshDebtRows').innerHTML=rows.length?rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.date)}</td><td>${esc(x.name)}</td><td>${typeOf(x)==='new'?'Nợ mới':typeOf(x)==='payment'?'Đã trả':typeOf(x)==='paidlegacy'?'Nợ cũ đã trả':'Nợ cũ'}</td><td>${money(x.amount)}</td><td>${esc(x.note||'')}</td><td><button type="button" data-act="edit" data-id="${esc(x.id)}">Sửa</button><button type="button" data-act="delete" data-id="${esc(x.id)}">Xóa</button></td></tr>`).join(''):'<tr><td colspan="7">Không có giao dịch</td></tr>';
+ const typeLabel=x=>typeOf(x)==='new'?'Nợ phát sinh':typeOf(x)==='payment'?'Khách trả tiền':typeOf(x)==='paidlegacy'?'Nợ cũ đã trả':'Ghi nợ cũ';
+ function init(){
+  if($('tshDebtMenu'))return;
+  const anchor=document.querySelector('#appDrawer .drawer-section.stats-menu')||document.querySelector('#appDrawer .drawer-section');if(!anchor)return;
+  const box=document.createElement('section');box.id='tshDebtMenu';box.className='drawer-section';
+  box.innerHTML=`<h3 id="tshDebtHead" role="button" tabindex="0">📒 CÔNG NỢ KHÁCH HÀNG <span>＋</span></h3><div class="drawer-body"><div class="tsh-debt-panel">
+   <div class="tsh-debt-tools"><label>Tháng xem<input id="tshDebtMonth" type="month"></label><label>Tìm khách<input id="tshDebtSearch" type="search" placeholder="Nhập tên khách"></label></div>
+   <div id="tshDebtTotals" class="tsh-debt-summary"></div>
+   <details id="tshDebtAdd" class="tsh-debt-add"><summary>＋ Thêm giao dịch công nợ</summary><div class="tsh-debt-add-body"><div class="tsh-debt-inputs">
+    <label>Ngày<input id="tshDebtDate" type="date"></label><label>Khách hàng<input id="tshDebtName" placeholder="Tên khách"></label>
+    <label>Loại giao dịch<select id="tshDebtType"><option value="old">Ghi nợ cũ</option><option value="new">Nợ phát sinh</option><option value="payment">Khách trả tiền</option></select></label>
+    <label>Số tiền (đồng)<input id="tshDebtAmount" type="number" min="1" inputmode="numeric" placeholder="500000"></label>
+    <label>Ghi chú<input id="tshDebtNote" placeholder="Không bắt buộc"></label>
+   </div><div class="tsh-debt-actions"><button type="button" id="tshDebtSave" class="primary">＋ LƯU GIAO DỊCH</button><button type="button" id="tshDebtCancel" style="display:none">HỦY SỬA</button><button type="button" id="tshDebtExport">⬇ XUẤT THÁNG CSV</button></div><div id="tshDebtStatus" aria-live="polite"></div></div></details>
+   <section><b style="font-size:13px">Số dư theo khách trong tháng</b><div id="tshDebtMonthly" class="tsh-debt-customer-list" style="margin-top:7px"></div></section>
+   <details id="tshDebtHistory" class="tsh-debt-history"><summary>🧾 Lịch sử giao dịch tháng này</summary><div class="tsh-debt-tablewrap"><table class="tsh-debt-table"><thead><tr><th>Ngày</th><th>Khách</th><th>Loại</th><th>Số tiền</th><th>Ghi chú</th><th>Sửa/Xóa</th></tr></thead><tbody id="tshDebtRows"></tbody></table></div></details>
+   <small style="color:#64748b;font-size:10px">Dữ liệu công nợ đang lưu trên trình duyệt này, chưa đồng bộ sang thiết bị khác. Nên xuất CSV để sao lưu.</small>
+  </div></div>`;
+  anchor.parentElement.insertBefore(box,anchor);$('tshDebtDate').value=today();$('tshDebtMonth').value=today().slice(0,7);
+  let editId=null;
+  function reset(){editId=null;$('tshDebtDate').value=today();$('tshDebtName').value='';$('tshDebtAmount').value='';$('tshDebtNote').value='';$('tshDebtType').value='old';$('tshDebtSave').textContent='＋ LƯU GIAO DỊCH';$('tshDebtCancel').style.display='none';$('tshDebtAdd').open=false}
+  function render(){
+   const all=load().sort((x,y)=>String(x.date).localeCompare(String(y.date))||Number(x.created||0)-Number(y.created||0));
+   let month=$('tshDebtMonth').value||today().slice(0,7);if(!$('tshDebtMonth').value)$('tshDebtMonth').value=month;
+   const groups=new Map();
+   all.forEach(x=>{const name=String(x.name||'').trim(),key=name.toLocaleLowerCase('vi-VN');if(!key)return;let g=groups.get(key)||{name,opening:0,old:0,fresh:0,paid:0,closing:0,hasMonth:false};
+    const v=Number(x.amount)||0,t=typeOf(x);if(String(x.date)<month+'-01')g.opening+=signed(x);
+    else if(String(x.date).startsWith(month)){g.hasMonth=true;if(t==='old')g.old+=v;else if(t==='new')g.fresh+=v;else if(t==='payment')g.paid+=v}
+    if(String(x.date)<=month+'-31')g.closing+=signed(x);groups.set(key,g);
+   });
+   const monthGroups=[...groups.values()].filter(g=>g.opening||g.hasMonth||g.closing);
+   const opening=monthGroups.reduce((n,g)=>n+g.opening,0),created=monthGroups.reduce((n,g)=>n+g.old+g.fresh,0),paid=monthGroups.reduce((n,g)=>n+g.paid,0),balance=monthGroups.reduce((n,g)=>n+g.opening+g.old+g.fresh-g.paid,0);
+   $('tshDebtTotals').innerHTML=[['Nợ đầu tháng',opening],['Nợ ghi trong tháng',created],['Đã thu trong tháng',paid],['Còn nợ cuối tháng',balance,'balance']].map(([label,value,cls])=>`<div class="tsh-debt-stat ${cls||''}"><span>${label}</span><b>${money(value)}</b></div>`).join('');
+   const query=$('tshDebtSearch').value.trim().toLocaleLowerCase('vi-VN');
+   const visible=monthGroups.filter(g=>!query||g.name.toLocaleLowerCase('vi-VN').includes(query)).sort((a,b)=>(b.opening+b.old+b.fresh-b.paid)-(a.opening+a.old+a.fresh-a.paid)||a.name.localeCompare(b.name,'vi'));
+   $('tshDebtMonthly').innerHTML=visible.length?visible.map(g=>`<div class="tsh-debt-customer"><div class="tsh-debt-customer-name">${esc(g.name)}<span class="tsh-debt-customer-meta">Đầu kỳ ${money(g.opening)} · Ghi nợ ${money(g.old+g.fresh)} · Đã thu ${money(g.paid)}</span></div><div class="tsh-debt-customer-balance">${money(g.opening+g.old+g.fresh-g.paid)}</div></div>`).join(''):'<div class="tsh-debt-empty">Tháng này chưa có công nợ phù hợp.</div>';
+   const rows=all.filter(x=>String(x.date).startsWith(month)&&(!query||String(x.name||'').toLocaleLowerCase('vi-VN').includes(query))).reverse();
+   $('tshDebtRows').innerHTML=rows.length?rows.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.name)}</td><td>${typeLabel(x)}</td><td>${money(x.amount)}</td><td>${esc(x.note||'')}</td><td><button type="button" data-act="edit" data-id="${esc(x.id)}">Sửa</button><button type="button" data-act="delete" data-id="${esc(x.id)}">Xóa</button></td></tr>`).join(''):'<tr><td colspan="6" class="tsh-debt-empty">Không có giao dịch trong tháng này.</td></tr>';
+  }
+  function toggle(){box.classList.toggle('tsh-debt-open');if(box.classList.contains('tsh-debt-open'))render()}
+  $('tshDebtHead').addEventListener('click',toggle);$('tshDebtHead').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
+  $('tshDebtMonth').addEventListener('change',render);$('tshDebtSearch').addEventListener('input',render);
+  $('tshDebtSave').onclick=()=>{const name=$('tshDebtName').value.trim(),date=$('tshDebtDate').value,amount=Number($('tshDebtAmount').value);if(!name||!date||!Number.isFinite(amount)||amount<=0){alert('Nhập đủ ngày, tên khách và số tiền hợp lệ.');return}let a=load(),old=a.find(x=>x.id===editId),x={id:editId||'debt_'+Date.now()+'_'+Math.random().toString(36).slice(2),name,date,amount,type:$('tshDebtType').value,note:$('tshDebtNote').value.trim(),created:old?.created||Date.now()};if(editId)a=a.map(y=>y.id===editId?x:y);else a.push(x);if(save(a)){$('tshDebtMonth').value=date.slice(0,7);reset();render()}};
+  $('tshDebtCancel').onclick=reset;
+  $('tshDebtRows').onclick=e=>{const b=e.target.closest('button[data-act]');if(!b)return;const a=load(),x=a.find(z=>z.id===b.dataset.id);if(!x)return;if(b.dataset.act==='delete'){if(confirm('Xóa giao dịch này?')&&save(a.filter(z=>z.id!==x.id)))render()}else{editId=x.id;$('tshDebtDate').value=x.date;$('tshDebtName').value=x.name;$('tshDebtAmount').value=x.amount;$('tshDebtType').value=typeOf(x)==='paidlegacy'?'old':typeOf(x);$('tshDebtNote').value=x.note||'';$('tshDebtSave').textContent='💾 LƯU SỬA';$('tshDebtCancel').style.display='inline-block';$('tshDebtAdd').open=true;$('tshDebtName').focus()}};
+  $('tshDebtExport').onclick=()=>{const m=$('tshDebtMonth').value,items=load().filter(x=>String(x.date).startsWith(m)),rows=[['Ngày','Khách','Loại','Số tiền','Ghi chú'],...items.map(x=>[x.date,x.name,typeLabel(x),x.amount,x.note||''])],csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download='cong-no-'+m+'.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+  render();
  }
- function toggle(){box.classList.toggle('tsh-debt-open');if(box.classList.contains('tsh-debt-open'))render()}
- $('tshDebtHead').addEventListener('click',toggle);$('tshDebtHead').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
- $('tshDebtMonth').addEventListener('change',render);
- $('tshDebtSave').onclick=()=>{let name=$('tshDebtName').value.trim(),date=$('tshDebtDate').value,amount=Number($('tshDebtAmount').value);if(!name||!date||!Number.isFinite(amount)||amount<=0){alert('Nhập đủ ngày, tên khách và số tiền hợp lệ');return}let a=load(),old=a.find(x=>x.id===editId);let x={id:editId||'debt_'+Date.now()+'_'+Math.random().toString(36).slice(2),name,date,amount,type:$('tshDebtType').value,note:$('tshDebtNote').value.trim(),created:old?.created||Date.now()};if(editId)a=a.map(y=>y.id===editId?x:y);else a.push(x);if(save(a)){$('tshDebtMonth').value=date.slice(0,7);reset();render()}};
- $('tshDebtCancel').onclick=reset;
- $('tshDebtRows').onclick=e=>{let b=e.target.closest('button[data-act]');if(!b)return;let a=load(),x=a.find(z=>z.id===b.dataset.id);if(!x)return;if(b.dataset.act==='delete'){if(confirm('Xóa giao dịch này?')&&save(a.filter(z=>z.id!==x.id)))render()}else{editId=x.id;$('tshDebtDate').value=x.date;$('tshDebtName').value=x.name;$('tshDebtAmount').value=x.amount;$('tshDebtType').value=typeOf(x)==='paidlegacy'?'old':typeOf(x);$('tshDebtNote').value=x.note||'';$('tshDebtSave').textContent='💾 LƯU SỬA';$('tshDebtCancel').style.display='inline-block'}};
- $('tshDebtExport').onclick=()=>{let lines=[['Ngày','Khách','Loại','Số tiền','Ghi chú'],...load().map(x=>[x.date,x.name,typeOf(x),x.amount,x.note||''])],csv='\ufeff'+lines.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download='cong-no-365-ngay-'+today()+'.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
- render();
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();setTimeout(init,1200);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();setTimeout(init,1200);
 })();
 </script>
 

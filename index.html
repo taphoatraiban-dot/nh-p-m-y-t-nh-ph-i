@@ -4187,7 +4187,13 @@ function cuncunForgivingExtraSeparators(raw){
  }).join('\n');
 }
 function parseBets(){
- const _forgivingInput=cuncunForgivingExtraSeparators($('bets')?.value||'');
+ const _forgivingRaw=cuncunForgivingExtraSeparators($('bets')?.value||'');
+ // Split a completed stake before fraction validation: b1,691 => b1 / 691.
+ // A decimal stake such as 1,5 is retained because the next token must be a full number group + wager code.
+ const _forgivingInput=_forgivingRaw.split('\n').map(line=>line.replace(
+  /((?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*\d+(?:[,.][05])?)\s*,\s*(?=\d{2,4}(?:[.,]\d{2,4})*\s*(?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*\d)/gi,
+  '$1;\n'
+ )).join('\n');
  const _fractionErrors=[];
  String(_forgivingInput).replace(/\r/g,'').split('\n').forEach((line,index)=>{
   const re=/(?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*(\d+)[,.](\d+)(?:n)?(?=\s*(?:[.;]|$))/gi;

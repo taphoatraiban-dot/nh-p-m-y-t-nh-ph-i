@@ -7,7 +7,7 @@
   wrap.id='cuncunVpnTicker';
   wrap.setAttribute('role','status');
   wrap.setAttribute('aria-label','Thông báo bảo mật');
-  wrap.style.cssText='position:relative;width:100%;box-sizing:border-box;margin:0 0 10px;display:flex;align-items:center;gap:8px;min-height:38px;background:#103d35;color:#fff;border-radius:11px;box-shadow:0 5px 18px #0003;overflow:hidden;font:600 13px/1.4 system-ui,-apple-system,sans-serif';
+  wrap.style.cssText='position:relative;width:100%;box-sizing:border-box;margin:0 0 10px;display:flex;align-items:center;gap:8px;min-height:38px;background:#c51d2b;color:#fff;border-radius:11px;box-shadow:0 5px 18px #0003;overflow:hidden;font:600 13px/1.4 system-ui,-apple-system,sans-serif';
   const track=document.createElement('div');
   track.style.cssText='flex:1;overflow:hidden;white-space:nowrap';
   const message=document.createElement('div');

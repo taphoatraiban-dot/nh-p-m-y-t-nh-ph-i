@@ -4186,13 +4186,17 @@ function cuncunForgivingExtraSeparators(raw){
   return v;
  }).join('\n');
 }
+// DÒ SAI + parser: đóng cược B trước nhóm XC mới, kể cả khi có dấu chấm
+// giữa số và mã XC. 6789b5,789.xc10. -> 6789b5. / 789xc10.
+function splitBaoBeforeXcBoundary(raw){
+ return String(raw??'').replace(
+  /(\d{2,4}\s*b\s*\d+(?:[,.][05])?n?)\s*[,;]\s*(\d{3}(?:[.,]\d{3})*)\s*\.?\s*(xc\s*\d+(?:[,.]\d+)?n?\s*\.?)/gi,
+  '$1.\n$2$3'
+ );
+}
 function parseBets(){
  const _sourcePhoi=String($('bets')?.value||'').replace(/\r/g,'');
- // Cố định riêng cú pháp B xong đến nhóm XC: 5678b5,789xc5 -> 5678b5. / 789xc5.
- const _commaBeforeXc=_sourcePhoi.replace(
-  /(\d{2,4}\s*b\s*\d+(?:[,.][05])?n?)\s*[,;]\s*(?=\d{3}(?:[.,]\d{3})*\s*xc\s*\d)/gi,
-  '$1.\n'
- );
+ const _commaBeforeXc=splitBaoBeforeXcBoundary(_sourcePhoi);
  // Tách trên nội dung gốc trước bước chuẩn hóa, để b1,691 thành hai nhóm.
  const _splitPhoi=_commaBeforeXc.split('\n').map(line=>line.replace(
   /((?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*\d+(?:[,.][05])?)\s*[,;]\s*\.*\s*(?=\d{2,4}(?:[.,]\d{2,4})*\s*(?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*\d)/gi,
@@ -8010,6 +8014,16 @@ function phoiStrictErrors(r){
 }
 function checkPhoiErrors(){
   const box=$('phoiErrorBox'); if(box)box.innerHTML='';
+  // DÒ SAI tách hiển thị các cược B→XC không mơ hồ trước khi kiểm tra.
+  const ta=$('bets');
+  if(ta){
+    const separated=splitBaoBeforeXcBoundary(ta.value);
+    if(separated!==ta.value){
+      const pos=ta.selectionStart;
+      ta.value=separated;
+      try{ta.setSelectionRange(pos,pos)}catch(_){}
+    }
+  }
   const r=parseBets();
   const issues=phoiStrictErrors(r);
   const rawLines=String($('bets')?.value||'').split(/\r?\n/);

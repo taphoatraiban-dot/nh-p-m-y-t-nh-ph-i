@@ -8014,16 +8014,6 @@ function phoiStrictErrors(r){
 }
 function checkPhoiErrors(){
   const box=$('phoiErrorBox'); if(box)box.innerHTML='';
-  // DÒ SAI tách hiển thị các cược B→XC không mơ hồ trước khi kiểm tra.
-  const ta=$('bets');
-  if(ta){
-    const separated=splitBaoBeforeXcBoundary(ta.value);
-    if(separated!==ta.value){
-      const pos=ta.selectionStart;
-      ta.value=separated;
-      try{ta.setSelectionRange(pos,pos)}catch(_){}
-    }
-  }
   const r=parseBets();
   const issues=phoiStrictErrors(r);
   const rawLines=String($('bets')?.value||'').split(/\r?\n/);

@@ -7312,7 +7312,7 @@ function readMonthlyStats(){try{const x=JSON.parse(localStorage.getItem(MONTH_ST
 function saveMonthlyStat(x){
   if(!x||!x.date||!x.name)return;
   let a=readMonthlyStats();
-  const rec={date:x.date,name:x.name,N:{thu:+x.N?.thu||0,gross:+x.N?.gross||0,win:+x.N?.win||0},T:{thu:+x.T?.thu||0,gross:+x.T?.gross||0,win:+x.T?.win||0},B:{thu:+x.B?.thu||0,gross:+x.B?.gross||0,win:+x.B?.win||0},totalGross:+x.totalGross||0,totalWin:+x.totalWin||0,detailVersion:3,summarySource:x.summarySource||'daily-total',settlementStatus:x.settlementStatus||'final',commissionBy:{N:+x.commissionBy?.N||0,T:+x.commissionBy?.T||0,B:+x.commissionBy?.B||0},totalThu:+x.totalThu||0,totalCommission:+x.totalCommission||0,savedAt:Date.now()};
+  const rec={date:x.date,name:x.name,N:{thu:+x.N?.thu||0,gross:+x.N?.gross||0,win:+x.N?.win||0},T:{thu:+x.T?.thu||0,gross:+x.T?.gross||0,win:+x.T?.win||0},B:{thu:+x.B?.thu||0,gross:+x.B?.gross||0,win:+x.B?.win||0},totalGross:+x.totalGross||0,totalWin:+x.totalWin||0,detailVersion:3,summarySource:x.summarySource||'daily-total',settlementStatus:x.settlementStatus||'final',commissionBy:{N:+x.commissionBy?.N||0,T:+x.commissionBy?.T||0,B:+x.commissionBy?.B||0},totalThu:+x.totalThu||0,totalCommission:+x.totalCommission||0,openingBalance:Number.isFinite(Number(x.old))?Number(x.old):null,closingBalance:Number.isFinite(Number(x.finalTotal))?Number(x.finalTotal):null,balanceVersion:1,savedAt:Date.now()};
   // Mỗi khách/ngày giữ đúng một bảng TỔNG NGÀY cuối cùng; tính lại thì thay bản cũ, không cộng trùng.
   const i=a.findIndex(v=>v.date===rec.date&&v.name===rec.name);
   if(i>=0)a[i]=rec;else a.push(rec);
@@ -7337,6 +7337,14 @@ function openStatistics(){
   const render=()=>{
     const body=document.getElementById('statsBody'); if(!body)return;
     const sum=(items,selector)=>items.reduce((total,item)=>total+(Number(selector(item))||0),0);
+    const exportCustomerCsv=(name,rows)=>{
+      const cell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+      const lines=[['Tháng',monthValue],['Khách hàng',name],[],['Ngày','Tiền xác MN','Tiền trúng MN','Thu/Bù MN','Tiền xác MT','Tiền trúng MT','Thu/Bù MT','Tiền xác MB','Tiền trúng MB','Thu/Bù MB','Tổng tiền xác','Tổng tiền trúng','Tổng Thu/Bù','Tiền cò','Số dư đầu ngày','Số dư cuối ngày']];
+      rows.forEach(r=>lines.push([r.date,r.N?.gross,r.N?.win,r.N?.thu,r.T?.gross,r.T?.win,r.T?.thu,r.B?.gross,r.B?.win,r.B?.thu,r.totalGross,r.totalWin,r.totalThu,r.totalCommission,r.openingBalance,r.closingBalance]));
+      lines.push(['TỔNG',sum(rows,r=>r.N?.gross),sum(rows,r=>r.N?.win),sum(rows,r=>r.N?.thu),sum(rows,r=>r.T?.gross),sum(rows,r=>r.T?.win),sum(rows,r=>r.T?.thu),sum(rows,r=>r.B?.gross),sum(rows,r=>r.B?.win),sum(rows,r=>r.B?.thu),sum(rows,r=>r.totalGross),sum(rows,r=>r.totalWin),sum(rows,r=>r.totalThu),sum(rows,r=>r.totalCommission),'','']);
+      const blob=new Blob(['\uFEFF'+lines.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+      const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='thong-ke-'+String(name).replace(/[^a-z0-9-_]+/gi,'-')+'-'+monthValue+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };
     const all=readMonthlyStats();
     const today=new Date();today.setHours(0,0,0,0);
     const isoDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -7409,11 +7417,14 @@ function openStatistics(){
       }).join(''):'<div class="stats-empty">Tháng này chưa có ngày phát sinh.</div>';
       const dayHead='<div class="stats-day-head"><span>Ngày</span><span>Xác</span><span>Trúng</span><span>Thu/Bù</span><span>Cò</span></div>';
       return `<div class="stats-detail-title">BẢNG THÁNG · ${htmlEsc(name)}</div>
-        <div class="stats-customer-summary">
+        <div class="stats-customer-summary" style="grid-template-columns:repeat(2,minmax(0,1fr))">
           <div class="stats-metric"><small>THU/BÙ · LỜI/LỖ</small>${statSigned(tot)}</div>
-          <div class="stats-metric"><small>TỔNG TIỀN CÒ</small>${statSigned(monthCommission)}</div>
+          <div class="stats-metric"><small>TIỀN CÒ</small>${statSigned(monthCommission)}</div>
           <div class="stats-metric"><small>NGÀY CÓ PHƠI</small><b>${activeDays}</b></div>
-        </div>${monthTable}
+          <div class="stats-metric"><small>CHÊNH LỆCH SO VỚI KỲ TRƯỚC</small>${statSigned(delta)}</div>
+          <div class="stats-metric"><small>SỐ DƯ ĐẦU KỲ</small>${rows.length&&rows.every(r=>r.balanceVersion===1&&r.openingBalance!==null)?statSigned(rows[0].openingBalance):'<span class="stats-muted">Chưa đủ dữ liệu</span>'}</div>
+          <div class="stats-metric"><small>SỐ DƯ CUỐI KỲ</small>${rows.length&&rows.every(r=>r.balanceVersion===1&&r.closingBalance!==null)?statSigned(rows[rows.length-1].closingBalance):'<span class="stats-muted">Chưa đủ dữ liệu</span>'}</div>
+        </div><p class="stats-muted" style="padding:0 9px">Số dư lấy từ bảng tổng kết cuối ngày. Chênh lệch so với cùng kỳ trước dựa trên tổng Thu/Bù; dữ liệu cũ chưa lưu số dư sẽ báo “Chưa đủ dữ liệu”.</p><button type="button" data-export-month style="margin:4px 9px 10px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;font-weight:800">⬇ Xuất báo cáo khách này (CSV)</button>${monthTable}
         <div class="stats-month-days"><h4>CHI TIẾT TỪNG NGÀY (${rows.length})</h4>${dayHead}${dayCards}</div>`;
     })();
     body.innerHTML=`<div class="stats-overview">
@@ -7436,6 +7447,7 @@ function openStatistics(){
     body.querySelector('#statsCustomerSearch')?.addEventListener('input',e=>{customerQuery=e.target.value;refillCustomers()});
     body.querySelector('#statsCustomerSort')?.addEventListener('change',e=>{customerSort=e.target.value;refillCustomers()});
     customerSelect?.addEventListener('change',e=>{selectedCustomer=names[Number(e.target.value)]||'';render()});
+    body.querySelector('[data-export-month]')?.addEventListener('click',()=>exportCustomerCsv(selectedCustomer,data.filter(v=>v.name===selectedCustomer).sort((a,b)=>String(a.date).localeCompare(String(b.date)))));
     body.querySelectorAll('[data-co-toggle]').forEach(btn=>btn.onclick=()=>{showCo=!showCo;render()});
   };
   tsAttachBackupTools(ov);

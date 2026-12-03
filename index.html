@@ -4198,7 +4198,7 @@ function parseBets(){
  String(_forgivingInput).replace(/\r/g,'').split('\n').forEach((line,index)=>{
   const re=/(?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*(\d+)[,.](\d+)(?:n)?(?=\s*(?:[.;]|$))/gi;
   for(const m of line.matchAll(re)){
-   if(!((m[1]==='0'||m[1]==='1')&&m[2]==='5'))
+   if(m[2]!=='5')
     _fractionErrors.push('Dòng '+(index+1)+': Mức cược thập phân chỉ nhận 0,5 hoặc 1,5; phát hiện "'+m[0].trim()+'". Không tính tiền.');
   }
  });

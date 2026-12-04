@@ -7849,6 +7849,7 @@ function liveProvisionalHits(snap){
     if(totalCell)totalCell.textContent=money(win.wins);
   }
   const box=document.getElementById('liveResultNow');if(!box)return win;
+  if(!provisional){box.style.display='none';box.replaceChildren();return win;}
   const firstShow=box.style.display==='none'||!box.style.display;
   box.style.cssText='display:block;margin:10px 0;padding:12px;border:1px solid #f59e0b;border-radius:12px;background:#fffbeb;color:#7c2d12;font-size:14px;line-height:1.45';
   box.replaceChildren();

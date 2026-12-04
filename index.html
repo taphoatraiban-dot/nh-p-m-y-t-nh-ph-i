@@ -2961,6 +2961,7 @@ function ttUnifiedNormalize(raw){
  raw=String(raw??'').replace(/\r\n?/g,'\n');
  raw=raw.replace(/(^|\n)[ \t]*(?:tpbp|tphobp|tphobphuoc)\s*\.?\s*(?=\d)/giu,'$1tphobphuoc\n');
  raw=raw.replace(/(^|\n)[ \t]*(?:lan|long|longan)\s*\.?\s*(?=\d)/giu,'$1longan\n');
+ raw=raw.replace(/(^|\n)[ \t]*(?:bình[ \t]*phước|binh[ \t]*phuoc|bphuoc|bp)\s*\.?\s*(?=\d)/giu,'$1bphuoc\n');
  raw=raw.replace(/(^|\n)[ \t]*(?:tp|tpho|tphcm|hcm|la)\s*\.?\s*(?=\d)/giu,(_,start,alias)=>start+(/^la$/i.test(alias)?'longan':'tpho')+'\n');
  raw=raw.replace(/(^|\n)[ \t]*(?:tpbp|tphobp|tphobphuoc)[ \t]*$/giu,'$1tphobphuoc');
  raw=raw.replace(/(^|\n)[ \t]*(?:lan|long|longan)[ \t]*$/giu,'$1longan');

@@ -8093,7 +8093,7 @@ function checkPhoiErrors(){
     let snippet=msg;
     if(msg.startsWith('Không đọc được mức điểm: '))snippet=msg.slice('Không đọc được mức điểm: '.length);
     else if(msg.startsWith('Không xác định được số cho: ')){const i=msg.indexOf(' — ');if(i>=0)snippet=msg.slice(i+3);}
-    let lineNo=Number(msg.match(/\\bDòng\\s+(\\d+):/i)?.[1]||0);
+    let lineNo=Number(msg.match(/\bDòng\s+(\d+):/i)?.[1]||0);
     if(!lineNo||lineNo>rawLines.length)lineNo=rawLines.findIndex(x=>x.trim()&&x.trim()===snippet.trim())+1;
     if(!lineNo)lineNo=rawLines.findIndex(x=>x.trim()&&msg.includes(x.trim()))+1;
     entries.push({lineNo,ctx:lineNo?contexts[lineNo-1]:{region:'Chưa xác định miền/đài',station:'Chưa xác định đài'},msg,raw:lineNo?rawLines[lineNo-1]:snippet});

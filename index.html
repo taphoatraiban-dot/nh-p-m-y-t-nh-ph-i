@@ -3672,6 +3672,24 @@ function stationToken(t, dateValue){
  if(["dl","dlat","dalat","da-lat"].includes(t))return{region:"N",stations:1,label:"Đà Lạt"};
  if(["ktum","kontum","kon-tum","kon tum","kt","ktum"].includes(t))return{region:"T",stations:1,label:"Kon Tum"};
  if(["hue","thuathienhue","thua thien hue","thua-thien-hue","tthue","tth"].includes(t))return{region:"T",stations:1,label:"Thừa Thiên Huế"};
+ // Nhận mọi thứ tự ghép 4 đài MN thứ Bảy, mỗi đài xuất hiện đúng một lần.
+ const sat4=[["TP.HCM",["tphochiminh","hochiminh","tphcm","tpho","hcm","tph","tp"]],["Long An",["longan","loan","lan","la"]],["Bình Phước",["binhphuoc","bphuoc","bp"]],["Hậu Giang",["haugiang","hgiang","hg"]]];
+ function consumeSat4(rest,left,chosen){
+   if(left.length===0) return rest===""?chosen:null;
+   const options=[];
+   for(const name of left){
+     const entry=sat4.find(x=>x[0]===name);
+     for(const alias of entry[1]) if(rest.startsWith(alias)) options.push({name,alias});
+   }
+   options.sort((a,b)=>b.alias.length-a.alias.length);
+   for(const option of options){
+     const result=consumeSat4(rest.slice(option.alias.length),left.filter(x=>x!==option.name),chosen.concat(option.name));
+     if(result)return result;
+   }
+   return null;
+ }
+ const sat4Parsed=consumeSat4(t,sat4.map(x=>x[0]),[]);
+ if(sat4Parsed)return {region:"N",stations:4,label:"4 Đài MN",fixedStations:["TP.HCM","Long An","Bình Phước","Hậu Giang"],crossProvinces:["TP.HCM","Long An","Bình Phước","Hậu Giang"]};
  return null;
 }
 function nums(s){return String(s).replace(/[\s,;]+/g,".").replace(/\.{2,}/g,".").replace(/^[.]+|[.]+$/g,"").match(/\d{2,4}/g)||[]}
@@ -4891,6 +4909,10 @@ function parseBets(){
   if(!q){
     const mTripleMT=s.match(/^\s*(?:dnangqngaidnong|danangquangngaidaknong)(?:[.,:;\s]*)(?=\d)/i);
     if(mTripleMT){tok='dnangqngaidnong';q=stationToken(tok,stationDateForLine);s=s.slice(mTripleMT[0].length).trim();}
+  }
+  if(!q){
+    const mJoinedStation=s.match(/^\s*([a-z]+)(?:[.,:;\s]*)(?=\d)/i);
+    if(mJoinedStation){tok=mJoinedStation[1].toLowerCase();q=stationToken(tok,stationDateForLine);if(q)s=s.slice(mJoinedStation[0].length).trim();}
   }
   if(!q){
     const mPrefix=s.match(/^\s*(tnbt|khktum|ctstr|huepy|btvt|dtcm|vlbd|tgkg|dnqn|khkt|hn|hm|mb|bt|btre|bentre|vl|vlong|vinhlong|vlongbduong|vinhlongbduong|vlongbd|bduongvlong|bduongtvinh|binhduongtravinh|bdtvinh|tvinhbduong|tvinhvlong|travinhvlong|travinvinhlong|vlongtvinh|tninh|tayninh|tn|agiang|angiang|ag|tgiangkgiang|kgiangdlat|dlattgiang|ktumkhoa|khoaktum|huekhoa|khoahue|tpholan|tphobphuoc|tphobp|tphg|tpbp|lanbphuoc|labphuoc|labp|bphuochgiang|bphuochg|bphg|bphuochaugiang|tpho|tp|tphcm|hcm|hochiminh|la|longan|bd|bduong|binhduong|bphuoc|bp|binhphuoc|hgiang|hg|haugiang|gl|glai|gialai|dnai|cthosoctrang|canthosoctrang|cthost|ctho|st|sot|dthap|dongthap|dt|cmau|c\s*mau|camau|cm|dthapcmau|dongthapcamau|dtcmau|dnang|danang|da-nang|dng|dnong|daknong|dak-nong|dak\s*nong|dno|qngai|quangngai|quang-ngai|quang\s*ngai|qng|gialai|glai|gia-lai|gia\s*lai|gl|py|pyen|phuyen|phu-yen|phu\s*yen|dlac|daklak|dak-lak|dak\s*lak|dacl|dlak|dl|qnam|quangnam|quang-nam|quang\s*nam|bdi|bdinh|binhdinh|binh-dinh|binh\s*dinh|qtr|qtri|quangtri|quang-tri|quang\s*tri|qt|qbinh|quangbinh|quang-binh|quang\s*binh|qb|btthuan|bthuan|binhthuan|binh-thuan|binh\s*thuan|bth|nthu|ninhthuan|ninh-thuan|ninh\s*thuan|nthuan|nt|kh|khoa|khanhhoa|khanh-hoa|khanh\s*hoa|tg|tgiang|tiengiang|kg|kgiang|kiengiang|dlat|dalat|kt|ktum|kontum|kon\s*tum|hue|thuathienhue|thua\s*thien\s*hue)(?=\s|[^a-z0-9]|\d)/i);

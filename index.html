@@ -4817,6 +4817,28 @@ function parseBets(){
    }
    text=lines.join('\n');
  }
+ // LAST GUARD: restore shared wager scope after all Telegram normalizers.
+ {
+   const source=String(_raw2057).replace(/\r\n?/g,'\n').split('\n').map(x=>x.trim()).filter(Boolean);
+   const header=/^(?:[234]dm[nt]|hn|mb|hanoi)$/i;
+   const wager=/^((?:\d{4,}\s*\.\s*)*\d{4,})\s*da\s*(\d+(?:[,.]\d+)?n?)\.((?:(?:b7lo|b|dd)\s*\d+(?:[,.]\d+)?n?\.)+)$/i;
+   if(source.length===2 && header.test(source[0])){
+     const m=source[1].match(wager);
+     if(m){
+       const groups=m[1].split(/\s*\.\s*/).filter(Boolean);
+       if(groups.every(g=>/^\d{4,}$/.test(g)&&g.length%2===0)){
+         const scoped=groups.length===1?groups:groups.filter(g=>g.length>=6);
+         const pairs=scoped.flatMap(g=>g.match(/\d{2}/g)||[]);
+         const suffixes=m[3].match(/(?:b7lo|b|dd)\s*\d+(?:[,.]\d+)?n?\./gi)||[];
+         if(pairs.length && suffixes.length){
+           const rows=groups.map(g=>g+'da'+m[2]+'.');
+           for(const token of suffixes)rows.push(pairs.join('.')+token.replace(/\s+/g,'').toLowerCase());
+           text=source[0]+'\n'+rows.join('\n');
+         }
+       }
+     }
+   }
+ }
  for(let line of text.split("\n")){
   let s=line.trim(); if(!s) continue;
   // Nếu người dùng ghi rõ ngày đầu dòng (CN/T2...T7), ngày đó được ưu tiên cho 3DMN/2DMN.

@@ -249,7 +249,7 @@
         } else if (action === 'copy-group' || action === 'copy-group-region' || action === 'copy-customer') {
           const ids=(button.dataset.ids||'').split(',');const targets=entries.filter(x=>ids.includes(String(x.id))).sort((a,b)=>stamp(a)-stamp(b));
           if(!targets.length){notify('Nhóm này không còn tin để sao chép.');return;}
-          await copyToClipboard(targets.map(x=>cleanSlipText(x.raw||utils.message(x))).join('\n\n'));
+          await copyToClipboard(targets.map(x=>String(cleanSlipText(x.raw||utils.message(x))||'').replace(/\\r\\n/g,'\n').replace(/\\n/g,'\n').replace(/\\r/g,'\n').trim()).filter(Boolean).join('\n\n'));
           targets.forEach(x=>{copiedIds.add(String(x.id));x.copiedAt=Date.now()});write(entries);render();notify(action==='copy-customer'?'Đã sao chép phơi của khách.':'Đã sao chép '+targets.length+' tin'+(button.dataset.region?' '+button.dataset.region:'')+'.');
         } else if (action === 'delete-copied') {
           const ids=(button.dataset.ids||'').split(',');const targets=entries.filter(x=>ids.includes(String(x.id))&&copiedIds.has(String(x.id)));

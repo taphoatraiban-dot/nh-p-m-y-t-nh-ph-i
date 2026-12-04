@@ -4872,7 +4872,7 @@ function parseBets(){
     if(mTvPrefix){tok='tv';q=stationToken('tv',stationDateForLine);s=s.slice(mTvPrefix[0].length).trim();}
   }
   if(!q){
-    const mTripleMT=s.match(/^\\s*(?:dnangqngaidnong|danangquangngaidaknong)(?:[.,:;\\s]*)(?=\\d)/i);
+    const mTripleMT=s.match(/^\s*(?:dnangqngaidnong|danangquangngaidaknong)(?:[.,:;\s]*)(?=\d)/i);
     if(mTripleMT){tok='dnangqngaidnong';q=stationToken(tok,stationDateForLine);s=s.slice(mTripleMT[0].length).trim();}
   }
   if(!q){

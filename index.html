@@ -1034,6 +1034,7 @@ body.app-unlocked .tt-customer-name[hidden]{display:none!important}
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/telegram-chat/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<style id="hide-login-extra-links">#loginCard #forgotPasswordBtn,#loginCard #loginWebPmCheck,#loginCard>.support-box{display:none!important}</style>
 </head>
 <body>
 <button id="cuncunTopReload" type="button" aria-label="Tải lại trang Cuncun" title="Tải lại trang" style="position:fixed;right:12px;top:calc(env(safe-area-inset-top, 0px) + 8px);z-index:290000;background:#2563eb;color:#fff;border:2px solid #fff;border-radius:24px;padding:9px 13px;font-size:14px;font-weight:800;box-shadow:0 2px 9px #0005;min-height:40px">↻ TẢI LẠI</button>
@@ -1131,7 +1132,7 @@ window.openOttGuideImages=open;const original=get("syntaxGuideOpen");if(original
 <button class="soft" id="forgotPasswordBtn" type="button">🔑 QUÊN MẬT KHẨU</button>
 </div>
 <div id="loginStatus" class="status">Đăng nhập bằng Email hoặc SĐT + mật khẩu. SĐT mới cần Admin duyệt.</div>
-<div style="margin-top:10px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#1e293b">
+<div id="loginWebPmCheck" style="margin-top:10px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#1e293b">
 <strong>🔗 KIỂM TRA TÀI KHOẢN CUN CUN SHOP</strong>
 <p style="font-size:12px;margin:6px 0">Dùng email và mật khẩu ở trên để kiểm tra tài khoản WEB PM và thời hạn bản quyền. Chưa thay thế đăng nhập/cấp quyền cũ.</p>
 <button type="button" id="webPmTestLogin" style="width:100%;background:#2563eb;color:white">KIỂM TRA TÀI KHOẢN WEB PM</button>

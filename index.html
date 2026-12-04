@@ -6422,6 +6422,14 @@ function b7loEntries(draw,len){
   else if(len===4){ take('g6',3); take('g5',1); take('g4',2); take('db',1); }
   return out;
 }
+function b8loEntries(draw,len){
+  const out=b7loEntries(draw,len), p=drawPrizes(draw);
+  // Bao 8 lô là Bao 7 lô cộng đúng một kết quả kế tiếp ở G4.
+  const index=len===2?0:len===3?1:len===4?2:-1;
+  const value=index>=0?cleanDigits((p.g4||[])[index]||''):'';
+  if(value) out.push({prize:'g4',value});
+  return out;
+}
 
 function resultForB(row,draw){
   const digits=row.numbers[0]||"", len=digits.length;
@@ -6429,7 +6437,8 @@ function resultForB(row,draw){
   // Chuẩn hóa type trước khi dò để BAO 2/3/4 luôn nhận đúng kết quả.
   const t=String(row.type||"").toUpperCase();
   if(t==="BAO 7"||t==="BAO 8"){
-    return b7loEntries(draw,len).filter(e=>lastN(e.value,len)===digits.padStart(len,"0"));
+    const entries=t==="BAO 8"?b8loEntries(draw,len):b7loEntries(draw,len);
+    return entries.filter(e=>lastN(e.value,len)===digits.padStart(len,"0"));
   }
   const keys=eligibleKeys({...row,type:t},t==="DAO BL"?"DAO BL":t);
   const entries=entriesForKeys(draw,keys);

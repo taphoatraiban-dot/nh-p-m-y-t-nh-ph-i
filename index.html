@@ -4241,6 +4241,12 @@ function parseBets(){
   return _m;
  });
  if(_shortDaErrors.length)return {rows:[],errors:_shortDaErrors};
+ const _xcAfterDaErrors=[];
+ _sourcePhoi.split(/\n/).forEach((line,index)=>{
+  const m=line.match(/(?:^|[^0-9a-z])((?:\d{2}\s*\.\s*){2,}\d{2})\s*da\s*\d+(?:[,.]\d+)?n?\s*\.\s*xc\s*\d+(?:[,.]\d+)?n?(?=[.;\s]|$)/i);
+  if(m)_xcAfterDaErrors.push('Dòng '+(index+1)+': XC thiếu số 3 chữ số riêng sau ĐÁ — “'+m[0].trim()+'”. Các số trước da thuộc nhóm ĐÁ; hãy ghi số 3 chữ số trước xc. Phơi chưa được tính.');
+ });
+ if(_xcAfterDaErrors.length)return {rows:[],errors:_xcAfterDaErrors};
  const _commaBeforeXc=splitBaoBeforeXcBoundary(_sourcePhoi);
  // Tách trên nội dung gốc trước bước chuẩn hóa, để b1,691 thành hai nhóm.
  const _splitPhoi=_commaBeforeXc.split('\n').map(line=>line.replace(

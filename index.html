@@ -8126,9 +8126,30 @@ function checkPhoiErrors(){
       const n=Number(item.dataset.errorLine),ta=$('bets');if(!n||!ta)return;
       const lines=ta.value.split(/\r\n|\n|\r/);if(n>lines.length)return;
       let start=0;for(let i=0;i<n-1;i++)start+=lines[i].length+(ta.value.slice(start+lines[i].length,start+lines[i].length+2)==='\r\n'?2:1);
-      const end=start+lines[n-1].length;
+      let localStart=0,localEnd=lines[n-1].length;
+      const line=lines[n-1],errorText=item.querySelector('div:last-child')?.textContent||'';
+      // Select the exact malformed DD/XC number, not the whole source line.
+      let badMatch=null,badValue='';
+      if(/LỖI DD/i.test(errorText)){
+        const re=/(?:^|[\\s;])((?:\\d{2,4}[.,-])*\\d{2,4})\\s*dd\\s*\\d+(?:[,.]\\d+)?n?(?=[.;\\s]|$)/i;
+        badMatch=re.exec(line);
+        if(badMatch)badValue=badMatch[1].split(/[.,-]/).find(v=>v.length!==2)||'';
+      }else if(/LỖI XC/i.test(errorText)){
+        const re=/(?:^|[\\s;])(\\d{2,4}(?:[.,-]\\d{2,4})*)\\s*xc\\s*\\d+(?:[,.]\\d+)?n?(?=[.;\\s]|$)/i;
+        badMatch=re.exec(line);
+        if(badMatch)badValue=badMatch[1].split(/[.,-]/).find(v=>v.length!==3)||'';
+      }
+      if(badMatch&&badValue){
+        const list=badMatch[1],at=badMatch.index+badMatch[0].indexOf(list)+list.indexOf(badValue);
+        localStart=at;localEnd=at+badValue.length;
+      }
+      if(!document.getElementById('phoi-error-red-selection')){
+        const style=document.createElement('style');style.id='phoi-error-red-selection';
+        style.textContent='#bets::selection{background:#ef4444!important;color:#fff!important}#bets::-moz-selection{background:#ef4444!important;color:#fff!important}';
+        document.head.appendChild(style);
+      }
       try{ta.focus({preventScroll:true})}catch(_){ta.focus()}
-      try{ta.setSelectionRange(start,end)}catch(_){}
+      try{ta.setSelectionRange(start+localStart,start+localEnd)}catch(_){}
       const lineHeight=parseFloat(getComputedStyle(ta).lineHeight)||20;
       ta.scrollTop=Math.max(0,(n-1)*lineHeight-ta.clientHeight/3);
       ta.scrollIntoView({block:'center',behavior:'smooth'});

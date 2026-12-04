@@ -3790,6 +3790,11 @@ function addBet(rows,st,raw,type,p){
    for(const pairGroup of String(raw).trim().split('.')) addBet(rows,st,pairGroup,type,p);
    return;
  }
+ const compactRaw=String(raw||'').replace(/[.\\s,;]+/g,'');
+ if(type==='dd' && /^\\d{4,}$/.test(compactRaw) && compactRaw.length%2===0){
+   for(const pair of compactRaw.match(/\\d{2}/g)||[]) addBet(rows,st,pair,'dd',p);
+   return;
+ }
  const ns=type==='da'?daNums(raw):nums(raw);if(!ns.length)return;
  // Bao is classified by EACH number's original digit length, not by the
  // preceding number in a chained wager (0686.686b2 => B4 + B3).

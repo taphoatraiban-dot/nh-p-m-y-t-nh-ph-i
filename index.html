@@ -8149,14 +8149,20 @@ function checkPhoiErrors(){
       }
       if(!document.getElementById('phoi-error-red-selection')){
         const style=document.createElement('style');style.id='phoi-error-red-selection';
-        style.textContent='#bets::selection{background:#ef4444!important;color:#fff!important}#bets::-moz-selection{background:#ef4444!important;color:#fff!important}';
+        style.textContent='#bets{caret-color:#ef4444!important}#bets::selection{background:#ef4444!important;color:#fff!important}#bets::-moz-selection{background:#ef4444!important;color:#fff!important}';
         document.head.appendChild(style);
       }
-      try{ta.focus({preventScroll:true})}catch(_){ta.focus()}
-      try{ta.setSelectionRange(start+localStart,start+localEnd)}catch(_){}
+      const targetStart=start+localStart,targetEnd=start+localEnd;
+      ta.style.caretColor='#ef4444';
       const lineHeight=parseFloat(getComputedStyle(ta).lineHeight)||20;
       ta.scrollTop=Math.max(0,(n-1)*lineHeight-ta.clientHeight/3);
       ta.scrollIntoView({block:'center',behavior:'smooth'});
+      // iOS can collapse a textarea selection during programmatic scrolling.
+      // Re-focus and restore the exact red selection after scrolling settles.
+      setTimeout(()=>{
+        try{ta.focus({preventScroll:true})}catch(_){ta.focus()}
+        try{ta.setSelectionRange(targetStart,targetEnd)}catch(_){}
+      },100);
     }));
   }
   setStatus('⛔ Có '+entries.length+' dòng lỗi. Phải sửa toàn bộ trước khi tính, lưu hoặc in.','err');

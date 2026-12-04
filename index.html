@@ -8152,6 +8152,29 @@ function checkPhoiErrors(){
     else if(msg.startsWith('Không xác định được số cho: ')){const i=msg.indexOf(' — ');if(i>=0)snippet=msg.slice(i+3);}
     let lineNo=Number(msg.match(/\bDòng\s+(\d+):/i)?.[1]||0);
     if(!lineNo||lineNo>rawLines.length)lineNo=rawLines.findIndex(x=>x.trim()&&x.trim()===snippet.trim())+1;
+    // Map normalized parser errors to the original line by comparing the whole
+    // wager payload; never let a short header like "2dmn" steal the match.
+    if(!lineNo){
+      const sep=msg.lastIndexOf(' — ');
+      const hint=sep>=0?msg.slice(sep+3):snippet;
+      const compact=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const key=compact(hint);
+      if(key.length>=8){
+        const matches=[];
+        rawLines.forEach((raw,i)=>{if(compact(raw)===key)matches.push(i+1);});
+        if(matches.length===1)lineNo=matches[0];
+      }
+    }
+    if(!lineNo){
+      const sep=msg.lastIndexOf(' — ');
+      const hint=sep>=0?msg.slice(sep+3):snippet;
+      const compact=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const key=compact(hint);
+      if(key.length>=8){
+        const matches=rawLines.map((raw,i)=>({i:i+1,value:compact(raw)})).filter(x=>x.value.length>=8&&key.includes(x.value));
+        if(matches.length)lineNo=matches.sort((a,b)=>b.value.length-a.value.length)[0].i;
+      }
+    }
     if(!lineNo)lineNo=rawLines.findIndex(x=>x.trim()&&msg.includes(x.trim()))+1;
     entries.push({lineNo,ctx:lineNo?contexts[lineNo-1]:{region:'Chưa xác định miền/đài',station:'Chưa xác định đài'},msg,raw:lineNo?rawLines[lineNo-1]:snippet});
   }

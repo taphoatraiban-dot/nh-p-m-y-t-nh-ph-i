@@ -4865,7 +4865,7 @@ function parseBets(){
   }
   // Nhận mã đài Trà Vinh viết liền với cược, kể cả có dấu phẩy: tv,16b10.
   if(!q){
-    const mTvPrefix=s.match(/^\s*tv(?:[.,:;]\s*|\s+)(?=\d)/i);
+    const mTvPrefix=s.match(/^\s*tv(?:[.,:;\s]*)(?=\d)/i);
     if(mTvPrefix){tok='tv';q=stationToken('tv',stationDateForLine);s=s.slice(mTvPrefix[0].length).trim();}
   }
   if(!q){

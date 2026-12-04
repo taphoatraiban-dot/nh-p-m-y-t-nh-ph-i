@@ -4890,6 +4890,16 @@ function parseBets(){
   // Nhận dạng tên đài dù người gửi viết liền hay có dấu chấm/khoảng trắng:
   // Hn7196da5,5 -> HN + 7196da5,5; Vl.88... -> VL + 88...; Bd.815... -> BD + 815...
   let tok=s.split(/\s+/)[0], q=stationToken(tok,stationDateForLine);
+  // Accept a region header attached to its wagers with a comma/semicolon:
+  // "2dmn,33,38da1.b2n,dd10n." -> header 2dmn + wagers on the same source line.
+  if(!q){
+    const mInlineRegion=s.match(/^\s*(2dmn|3dmn|4dmn|2dmt|3dmt|4dmt|2dn|3dn|4dn|2dt|3dt|4dt|2mn|3mn|4mn|2mt|3mt|4mt)\s*[,;]\s*(?=\d)/i);
+    if(mInlineRegion){
+      tok=mInlineRegion[1];
+      q=stationToken(tok,stationDateForLine);
+      if(q)s=s.slice(mInlineRegion[0].length).trim();
+    }
+  }
   // Chốt cứng 2DMT ngay tại parser: tuyệt đối không cho rơi về miền Nam.
   if(/^2\s*d\s*m\s*t$/i.test(tok.replace(/[._-]/g,"")) || /^2đmt$/i.test(tok.replace(/[._-]/g,"")) || /^2dmnt$/i.test(tok.replace(/[._-]/g,"")) || /^2mt$/i.test(tok.replace(/[._-]/g,""))){
     const pair=weeklyCrossStations("MT");

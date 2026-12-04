@@ -8124,11 +8124,14 @@ function checkPhoiErrors(){
       '<button type="button" data-error-line="'+(x.lineNo||'')+'">'+(x.lineNo?'DÒNG '+x.lineNo:'XEM')+'</button><div>'+htmlEsc(x.raw)+'</div><div>⚠️ '+htmlEsc(x.msg)+'</div></div>'
     ).join('')+'</div>';
     box.querySelectorAll('.phoi-error-item[data-error-line]').forEach(item=>item.addEventListener('click',()=>{
-      const n=Number(item.dataset.errorLine),ta=$('bets');if(!n||!ta)return;
+      const ta=$('bets');if(!ta)return;
+      const errorText=item.querySelector('div:last-child')?.textContent||'';
+      const fromMessage=Number(errorText.match(/\\bDòng\\s+(\\d+):/i)?.[1]||0);
+      const n=Number(item.dataset.errorLine)||fromMessage;if(!n)return;
       const lines=ta.value.split(/\r\n|\n|\r/);if(n>lines.length)return;
       let start=0;for(let i=0;i<n-1;i++)start+=lines[i].length+(ta.value.slice(start+lines[i].length,start+lines[i].length+2)==='\r\n'?2:1);
       let localStart=0,localEnd=lines[n-1].length;
-      const line=lines[n-1],errorText=item.querySelector('div:last-child')?.textContent||'';
+      const line=lines[n-1];
       // Select the exact malformed DD/XC number, not the whole source line.
       let badMatch=null,badValue='';
       if(/LỖI DD/i.test(errorText)){

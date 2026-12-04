@@ -177,7 +177,7 @@
         const cards=[...groups.values()].sort((a,b)=>a.customer.localeCompare(b.customer,'vi')).map(g=>{
           const items=g.items.slice().sort((a,b)=>stamp(a)-stamp(b));
           const ids=items.map(x=>String(x.id));
-          const preview=items.map(x=>cleanSlipText(x.raw||utils.message(x))).join('\\n\\n');
+          const preview=items.map(x=>String(cleanSlipText(x.raw||utils.message(x))||'').replace(/\\r\\n/g,'\n').replace(/\\n/g,'\n').replace(/\\r/g,'\n').trim()).filter(Boolean).join('\n\n');
           const regionText=[...g.regions].sort().map(r=>labels[r]||r).join(' + ');
           return '<article style="border:1px solid #cbd5e1;border-radius:11px;background:#fff;padding:11px;margin:8px 0"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong style="flex:1">👤 '+escape(g.customer)+'</strong><button type="button" data-action="copy-customer" data-ids="'+escape(ids.join(','))+'" style="'+btn+'background:#2563eb;color:#fff;padding:10px 12px">📋 COPY PHƠI GỘP</button></div><small style="display:block;color:#64748b;margin:5px 0">'+items.length+' phơi · '+escape(regionText)+'</small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#f1f5f9;padding:9px;border-radius:8px;font-size:12px;margin:0">'+escape(preview)+'</pre></article>';
         }).join('');

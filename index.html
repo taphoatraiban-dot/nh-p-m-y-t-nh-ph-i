@@ -3628,6 +3628,7 @@ function stationToken(t, dateValue){
  if(/^2dmn\s*(phu|phuoc)?$/.test(t) && /phu/.test(t)) return {region:"N",stations:2,label:"2 Đài MN phụ",fixedStations:["Bình Phước","Hậu Giang"],crossProvinces:["Bình Phước","Hậu Giang"],cross2:true};
  // 2DMT chính = Đà Nẵng + Quảng Ngãi.
  if(["2dmtdanangquangngai","2dmtdnangqngai","dnangqngai","danangquangngai"].includes(t)) return {region:"T",stations:2,label:"2 Đài MT",fixedStations:["Đà Nẵng","Quảng Ngãi"],crossProvinces:["Đà Nẵng","Quảng Ngãi"],cross2:true};
+ if(["dnangqngaidnong","danangquangngaidaknong"].includes(t)) return {region:"T",stations:3,label:"3 Đài MT: Đà Nẵng + Quảng Ngãi + Đắk Nông",fixedStations:["Đà Nẵng","Quảng Ngãi","Đắk Nông"],crossProvinces:["Đà Nẵng","Quảng Ngãi","Đắk Nông"]};
  if(/^(?:3dmt|3dt|3mt)$/.test(t)) { const s3=weeklyThreeMTStations(dateValue); return {region:"T",stations:3,label:"3 Đài MT",fixedStations:s3,crossProvinces:s3}; }
  if(/^\d+dn$/.test(t))return{region:"N",stations:+t[0],label:+t[0]+" Đài MN"};
  if(["hn","hm","mb","hanoi","ha noi","mienbac","mien-bac","mbac"].includes(t))return{region:"B",stations:1,label:"Hà Nội/Bắc"};
@@ -4869,6 +4870,10 @@ function parseBets(){
   if(!q){
     const mTvPrefix=s.match(/^\s*tv(?:[.,:;\s]*)(?=\d)/i);
     if(mTvPrefix){tok='tv';q=stationToken('tv',stationDateForLine);s=s.slice(mTvPrefix[0].length).trim();}
+  }
+  if(!q){
+    const mTripleMT=s.match(/^\\s*(?:dnangqngaidnong|danangquangngaidaknong)(?:[.,:;\\s]*)(?=\\d)/i);
+    if(mTripleMT){tok='dnangqngaidnong';q=stationToken(tok,stationDateForLine);s=s.slice(mTripleMT[0].length).trim();}
   }
   if(!q){
     const mPrefix=s.match(/^\s*(tnbt|khktum|ctstr|huepy|btvt|dtcm|vlbd|tgkg|dnqn|khkt|hn|hm|mb|bt|btre|bentre|vl|vlong|vinhlong|vlongbduong|vinhlongbduong|vlongbd|bduongvlong|bduongtvinh|binhduongtravinh|bdtvinh|tvinhbduong|tvinhvlong|travinhvlong|travinvinhlong|vlongtvinh|tninh|tayninh|tn|agiang|angiang|ag|tgiangkgiang|kgiangdlat|dlattgiang|ktumkhoa|khoaktum|huekhoa|khoahue|tpholan|tphobphuoc|tphobp|tphg|tpbp|lanbphuoc|labphuoc|labp|bphuochgiang|bphuochg|bphg|bphuochaugiang|tpho|tp|tphcm|hcm|hochiminh|la|longan|bd|bduong|binhduong|bphuoc|bp|binhphuoc|hgiang|hg|haugiang|gl|glai|gialai|dnai|cthosoctrang|canthosoctrang|cthost|ctho|st|sot|dthap|dongthap|dt|cmau|c\s*mau|camau|cm|dthapcmau|dongthapcamau|dtcmau|dnang|danang|da-nang|dng|dnong|daknong|dak-nong|dak\s*nong|dno|qngai|quangngai|quang-ngai|quang\s*ngai|qng|gialai|glai|gia-lai|gia\s*lai|gl|py|pyen|phuyen|phu-yen|phu\s*yen|dlac|daklak|dak-lak|dak\s*lak|dacl|dlak|dl|qnam|quangnam|quang-nam|quang\s*nam|bdi|bdinh|binhdinh|binh-dinh|binh\s*dinh|qtr|qtri|quangtri|quang-tri|quang\s*tri|qt|qbinh|quangbinh|quang-binh|quang\s*binh|qb|btthuan|bthuan|binhthuan|binh-thuan|binh\s*thuan|bth|nthu|ninhthuan|ninh-thuan|ninh\s*thuan|nthuan|nt|kh|khoa|khanhhoa|khanh-hoa|khanh\s*hoa|tg|tgiang|tiengiang|kg|kgiang|kiengiang|dlat|dalat|kt|ktum|kontum|kon\s*tum|hue|thuathienhue|thua\s*thien\s*hue)(?=\s|[^a-z0-9]|\d)/i);

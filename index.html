@@ -8131,11 +8131,11 @@ function checkPhoiErrors(){
       // Select the exact malformed DD/XC number, not the whole source line.
       let badMatch=null,badValue='';
       if(/LỖI DD/i.test(errorText)){
-        const re=/(?:^|[\\s;])((?:\\d{2,4}[.,-])*\\d{2,4})\\s*dd\\s*\\d+(?:[,.]\\d+)?n?(?=[.;\\s]|$)/i;
+        const re=/(?:^|[\s;])((?:\d{2,4}[.,-])*\d{2,4})\s*dd\s*\d+(?:[,.]\d+)?n?(?=[.;\s]|$)/i;
         badMatch=re.exec(line);
         if(badMatch)badValue=badMatch[1].split(/[.,-]/).find(v=>v.length!==2)||'';
       }else if(/LỖI XC/i.test(errorText)){
-        const re=/(?:^|[\\s;])(\\d{2,4}(?:[.,-]\\d{2,4})*)\\s*xc\\s*\\d+(?:[,.]\\d+)?n?(?=[.;\\s]|$)/i;
+        const re=/(?:^|[\s;])(\d{2,4}(?:[.,-]\d{2,4})*)\s*xc\s*\d+(?:[,.]\d+)?n?(?=[.;\s]|$)/i;
         badMatch=re.exec(line);
         if(badMatch)badValue=badMatch[1].split(/[.,-]/).find(v=>v.length!==3)||'';
       }

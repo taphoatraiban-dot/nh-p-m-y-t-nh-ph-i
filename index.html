@@ -7457,7 +7457,7 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
     if(r==='B') mbRegionPanelsHtml+=regionPanelHtml; else regionPanelsHtml+=regionPanelHtml;
   }
 
-  // TOP 10: một bảng duy nhất, đặt sau toàn bộ chi tiết Nam/Trung/Bắc.
+  // TOP 10: một bảng duy nhất; tổng miền đang chọn nằm trong thẻ này, chi tiết đài ở dưới.
   const top10BottomHtml = `<details class="top10-box top10-bottom-box" id="top10Bottom" open>
     <summary class="top10-disclosure"><span class="top10-title">TOP 10 SỐ LỚN NHẤT</span><span class="tt-customer-name tt-name-top10" ${ttShowNames?'':'hidden'}>— ${ttCustomerName}</span><span class="top10-disclosure-state" aria-hidden="true"></span></summary>
     <div class="top10-prompt">Chọn miền bên dưới</div>

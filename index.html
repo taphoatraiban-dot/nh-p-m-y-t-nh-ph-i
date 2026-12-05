@@ -2362,14 +2362,15 @@ async function forceLogout(reason){
   document.body.classList.remove('app-unlocked');
   document.getElementById('appCard')?.classList.add('hidden');
   stopIdleLogout();
-  const {data:{session}}=await sb.auth.getSession();
+  let session=null;
+  try{const result=await sb.auth.getSession();session=result?.data?.session||null;}catch(e){}
   const email=session?.user?.email||"";
   if(email && getSavedPin(email)){
     showPinLock(email);
     if(reason) $("pinStatus").textContent=reason+" Nhập PIN 4 số để mở khóa.";
   }else{
     try{await sb.auth.signOut();}catch(e){}
-    showLogin();
+    showFullLogin();
     if(reason) loginStatus(reason,"err");
   }
 }
@@ -2466,7 +2467,7 @@ async function doLogout(){
     showFullLogin();
     loginStatus("Đã đăng xuất hoàn toàn. Nhập lại tài khoản và mật khẩu để đăng nhập.","");
   }catch(error){
-    showLogin();
+    showFullLogin();
     loginStatus("Chưa thể xác nhận đăng xuất phiên. Kiểm tra kết nối rồi thử lại: "+(error?.message||"Lỗi không xác định"),"err");
   }finally{buttons.forEach(button=>button.disabled=false);}
 }
@@ -2541,7 +2542,7 @@ if($("logoutBtn2")) $("logoutBtn2").onclick=doLogout;
 $("logoutBelowPhoi")?.addEventListener("click",doLogout);
 sb.auth.onAuthStateChange((event,session)=>{
   // boot() owns INITIAL_SESSION; only a real sign-out changes the active view.
-  if(event==="SIGNED_OUT" && !session){ttApplyEdition(null);window.__ttLastProReport=null;authBootEpoch++;showLogin();}
+  if(event==="SIGNED_OUT" && !session){ttApplyEdition(null);window.__ttLastProReport=null;authBootEpoch++;showFullLogin();}
 });
 boot();
 
@@ -15972,12 +15973,12 @@ inspect();
 <script src="assets/vpn-opening-ticker.js?v=20261203-red1"></script>
 <style id="cuncun-auth-touch-recovery-20261103">
 /* Keep the visible authentication form above invisible swipe/print overlays. */
-body.public-auth-open #loginCard:not(.hidden),
-body.public-auth-open #registerCard:not(.hidden){position:relative!important;z-index:2147483200!important;pointer-events:auto!important;isolation:isolate!important}
-body.public-auth-open #loginCard:not(.hidden) input,
-body.public-auth-open #loginCard:not(.hidden) button,
-body.public-auth-open #registerCard:not(.hidden) input,
-body.public-auth-open #registerCard:not(.hidden) button{pointer-events:auto!important;touch-action:manipulation!important}
+body:not(.app-unlocked) #loginCard:not(.hidden),
+body:not(.app-unlocked) #registerCard:not(.hidden){position:relative!important;z-index:2147483200!important;pointer-events:auto!important;isolation:isolate!important}
+body:not(.app-unlocked) #loginCard:not(.hidden) input,
+body:not(.app-unlocked) #loginCard:not(.hidden) button,
+body:not(.app-unlocked) #registerCard:not(.hidden) input,
+body:not(.app-unlocked) #registerCard:not(.hidden) button{pointer-events:auto!important;touch-action:manipulation!important}
 body.public-auth-open #publicCover,body.public-auth-open #lotterySwipeZone,
 body.public-auth-open #ttSwipeHandle,body.public-auth-open #drawerEdge{pointer-events:none!important}
 </style>

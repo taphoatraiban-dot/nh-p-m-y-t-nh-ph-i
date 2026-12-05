@@ -16174,6 +16174,46 @@ window.cuncunFormatTelegramPaste=function(message){
  return sender+", ["+stamp+"]\n"+body;
 };
 </script>
+
+<style id="total-day-and-controls-refresh-20261205">
+/* Gọn cụm nút bảng nhân / hiện tên / hiện cò */
+body.app-unlocked .tt-three-controls{gap:6px!important;margin:8px 0 10px!important}
+body.app-unlocked .tt-three-controls>.bang-nhan-box>summary,
+body.app-unlocked .tt-three-controls>button{
+ min-height:36px!important;padding:5px 2px!important;border-radius:9px!important;
+ font-size:clamp(10px,2.8vw,12px)!important;line-height:1.15!important;
+ box-shadow:0 1px 4px rgba(15,23,42,.07)!important
+}
+body.app-unlocked .tt-three-controls>.bang-nhan-box>summary:after{font-size:13px!important}
+/* Chỉ giữ nút trừ ở dòng công nợ cũ */
+body.app-unlocked .total-card .old-op[data-op="+"]{display:none!important}
+body.app-unlocked .total-card .old-balance-row>div:first-of-type{gap:5px!important}
+/* Khung tổng ngày */
+body.app-unlocked .total-card{
+ border:1px solid #cbd8e8!important;border-radius:17px!important;
+ background:linear-gradient(180deg,#fff 0%,#f7f9fc 100%)!important;
+ padding:11px!important;box-shadow:0 4px 15px rgba(30,41,59,.09)!important
+}
+body.app-unlocked .total-card .total-day-head{
+ border:1px solid #fecdd3!important;border-left:4px solid #dc3545!important;
+ border-radius:12px!important;background:linear-gradient(90deg,#fff1f2 0%,#fff 100%)!important;
+ box-shadow:0 2px 7px rgba(185,28,28,.07)!important
+}
+body.app-unlocked .total-card .total-table{
+ width:100%!important;border:1px solid #dbe4ef!important;border-radius:12px!important;
+ border-collapse:separate!important;border-spacing:0 4px!important;
+ padding:4px!important;background:#fff!important;overflow:hidden!important
+}
+body.app-unlocked .total-card .total-table tfoot td{
+ border-top:1px solid #fecaca!important;border-bottom:1px solid #fecaca!important
+}
+body.app-unlocked .total-card .total-table tfoot td:first-child{border-left:1px solid #fecaca!important}
+body.app-unlocked .total-card .total-table tfoot td:last-child{border-right:1px solid #fecaca!important}
+body.app-unlocked .total-card .old-balance-row{
+ border:1px solid #d2deeb!important;background:linear-gradient(110deg,#f1f5f9,#fff)!important;
+ box-shadow:0 2px 7px rgba(30,41,59,.05)!important
+}
+</style>
 </html>
 
 <!-- Customer statistics mobile layout refresh -->

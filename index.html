@@ -7537,8 +7537,8 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
   if(errors.length) html+=`<section class="card err"><b>Dòng chưa đọc:</b><br>${errors.map(x=>String(x).replace(/</g,'&lt;')).join('<br>')}</section>`;
   /* Thông báo tự dò ẩn theo yêu cầu; vẫn giữ logic lấy kết quả. */
   /* Dò lại bằng nút OK có sẵn. */
-  html+=totalDayHtml;
   html+=regionPickerBottomHtml+top10BottomHtml;
+  html+=totalDayHtml;
   $('out').innerHTML=html;
   ttLoadProReports(visibleDetails.map(d=>({region:d.row.region,station:String(d.row.station||''),type:safeType(d.row.type),numbers:(d.row.numbers||[]).length?d.row.numbers:[String(d.row.station||'')],gross:Number(d.row.gross)||0,points:Number(d.row.points)||0,win:Number(d.payout)||0,thu:Number(rowThuMap.get(d))||0})),{N:thuBy.N,T:thuBy.T,B:thuBy.B});
 

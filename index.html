@@ -8555,14 +8555,30 @@ function applyClipboardTextAt(text,start,end,showStatus){
     __phoiPasting=false;clearBetsHighlights();autoReadPhoi();
   },1200);
 }
-$('bets').addEventListener('paste',function(){
+$('bets').addEventListener('paste',function(e){
   const ta=$('bets'),before=ta.value||'';
   const start=ta.selectionStart==null?before.length:ta.selectionStart;
   const end=ta.selectionEnd==null?start:ta.selectionEnd;
   let fullClipboard=null;
+  // Read both clipboard representations: iOS paste event data synchronously,
+  // then Clipboard API for Telegram's complete multi-message text if available.
+  const nativeText=normalizeClipboardText(e.clipboardData?.getData('text/plain')||'');
   try{if(navigator.clipboard&&navigator.clipboard.readText)fullClipboard=navigator.clipboard.readText().catch(()=>null);}catch(_){}
   __phoiPasting=true;clearTimeout(__phoiInputTimer);
   clearTimeout(window.__cuncunPasteFinishTimer);
+  if(nativeText){
+    e.preventDefault();
+    applyClipboardTextAt(nativeText,start,end,false);
+    if(fullClipboard)fullClipboard.then(function(full){
+      full=normalizeClipboardText(full);
+      if(full.length>nativeText.length&&full.includes(nativeText.trim())){
+        applyClipboardTextAt(full,start,start+nativeText.length,false);
+      }
+    }).catch(()=>{});
+    return;
+  }
+  // If iOS provides no paste-event text, keep its native insertion and replace
+  // that inserted segment only when the full clipboard read is longer.
   if(fullClipboard)fullClipboard.then(function(full){
     full=normalizeClipboardText(full);if(!full)return;
     setTimeout(function(){

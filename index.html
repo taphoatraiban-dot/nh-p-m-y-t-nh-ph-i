@@ -8455,7 +8455,11 @@ $('okAll').onclick=function(){
   // Khôi phục bản người dùng đang thấy từ snapshot focus gần nhất nếu có.
   if(ta && ta.__tshRawBeforeOk!=null) ta.value=ta.__tshRawBeforeOk;
   try{
-    return runAll();
+    const result=runAll();
+    return Promise.resolve(result).then(()=>{
+      document.querySelector('#out .region-pick[data-region="N"]')?.click();
+      return result;
+    });
   } finally {
     // runAll chỉ cần đọc phôi; giữ nguyên nội dung sau khi tính.
     if(ta){
@@ -12465,11 +12469,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   // Let Safari/iOS insert the complete Telegram clipboard natively.
   // Do not preventDefault or stop other paste handlers: they track multi-message pastes.
   ta.addEventListener('paste',function(){
-   // Wait for Safari/Telegram to finish inserting the full text and its metadata.
-   window.clearTimeout(ta.__cuncunPasteDetailTimer);
-   ta.__cuncunPasteDetailTimer=window.setTimeout(()=>{
-    if(ta.value.trim()&&typeof runAll==='function')runAll();
-   },350);
+   // Keep the pasted text intact; calculation starts only when OK is pressed.
   },true);
   ta.addEventListener('input',function(e){if(busy||e.isComposing)return;
    // Native paste must remain intact until the user chooses DÒ SAI / OK.

@@ -7438,9 +7438,6 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
         <div>Tổng Tiền ${thu<0?'Bù':'Thu'} : <b class="${thu<0?'legacy-red':'legacy-green'}">${money(thu)}</b></div>
       </div>
 
-      <div class="sample-type-title">${regionName[r]}</div>
-      <div data-pro-report="summary" data-pro-region="${r}">${ttProPlaceholder()}</div>
-
       ${order.filter(k=>k.startsWith(r+'|')).map(key=>{
         const station=key.split('|').slice(1).join('|');
         const ds=rd.filter(d=>String(d.row.station||'Đài')===station);
@@ -7473,6 +7470,10 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
       <button type="button" class="top10-bottom-btn" data-top-region="B">BẮC</button>
     </div>
     <div data-pro-report="top10">${ttProPlaceholder()}</div>
+    ${['N','T','B'].map(r=>`<div class="top10-summary-region" data-summary-region="${r}" style="display:${r==='N'?'block':'none'}">
+      <div class="sample-type-title">${regionName[r]} <span class="tt-customer-name" ${ttShowNames?'':'hidden'}>— ${ttCustomerName}</span></div>
+      <div data-pro-report="summary" data-pro-region="${r}">${ttProPlaceholder()}</div>
+    </div>`).join('')}
   </details>`;
 
   const totalGross=gross.N+gross.T+gross.B;
@@ -7584,11 +7585,13 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
     }
     document.querySelectorAll('.top10-bottom-btn').forEach(x=>x.classList.toggle('active',x.dataset.topRegion===r));
     document.querySelectorAll('.top10-region-content').forEach(x=>x.style.display=x.dataset.topContent===r?'block':'none');
+document.querySelectorAll('.top10-summary-region').forEach(x=>x.style.display=x.dataset.summaryRegion===r?'block':'none');
   }));
   document.querySelectorAll('.top10-bottom-btn').forEach(btn=>btn.addEventListener('click',()=>{
     const r=btn.dataset.topRegion;
     document.querySelectorAll('.top10-bottom-btn').forEach(x=>x.classList.toggle('active',x.dataset.topRegion===r));
     document.querySelectorAll('.top10-region-content').forEach(x=>x.style.display=x.dataset.topContent===r?'block':'none');
+document.querySelectorAll('.top10-summary-region').forEach(x=>x.style.display=x.dataset.summaryRegion===r?'block':'none');
   }));
   document.querySelectorAll('.sample-toggle').forEach(btn=>btn.addEventListener('click',()=>{
     const isName=btn.id==='showNameBtn';

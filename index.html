@@ -3784,7 +3784,15 @@ function expandKeoRanges(line){
     if(tail!==endtail) return m;
     const arr=[];
     const ai=Number(a), bi=Number(b);
-    if(ai<=bi){ for(let d=ai;d<=bi;d++) arr.push(String(d)+tail); return arr.join('.'); }
+    if(ai<=bi){
+      // Theo quy tắc phôi đã chốt: 014keo914 bỏ 414.
+      const skip414=(a==='0'&&tail==='14'&&b==='9');
+      for(let d=ai;d<=bi;d++){
+        if(skip414&&d===4) continue;
+        arr.push(String(d)+tail);
+      }
+      return arr.join('.');
+    }
     return m;
   });
   // Kéo 2 số cùng vị trí: 00keo99 = 00,11,...,99.

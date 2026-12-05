@@ -12465,7 +12465,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   // Let Safari/iOS insert the complete Telegram clipboard natively.
   // Do not preventDefault or stop other paste handlers: they track multi-message pastes.
   ta.addEventListener('paste',function(){
-   // No eager normalization here; downstream handlers process after paste completes.
+   // Wait for Safari/Telegram to finish inserting the full text and its metadata.
+   window.clearTimeout(ta.__cuncunPasteDetailTimer);
+   ta.__cuncunPasteDetailTimer=window.setTimeout(()=>{
+    if(ta.value.trim()&&typeof runAll==='function')runAll();
+   },350);
   },true);
   ta.addEventListener('input',function(e){if(busy||e.isComposing)return;
    // Native paste must remain intact until the user chooses DÒ SAI / OK.

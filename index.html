@@ -16062,7 +16062,7 @@ body:not([data-admin="true"]) #syntaxGuideEntry #appEditionBadge{display:none!im
 </style>
 <style id="bets-station-highlight-style">
 .phoi-input-wrap{position:relative!important}
-#betsHighlightLayer{display:block!important;position:absolute!important;inset:0!important;z-index:4!important;box-sizing:border-box;width:100%;height:100%;margin:0;padding:11px;border:1px solid transparent;border-radius:10px;overflow:hidden;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;color:#17202a!important;-webkit-text-fill-color:#17202a!important;font-family:ui-monospace,monospace;font-size:14px;line-height:1.45}
+#betsHighlightLayer{display:block!important;position:absolute!important;inset:auto!important;top:0;left:0;right:auto;bottom:auto;z-index:4!important;box-sizing:border-box;width:auto!important;height:auto!important;margin:0;padding:11px;border:1px solid transparent;border-radius:10px;overflow:hidden;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;color:#17202a!important;-webkit-text-fill-color:#17202a!important;font-family:ui-monospace,monospace;font-size:14px;line-height:1.45}
 #betsHighlightLayer .station-red{color:#d21f2b!important;-webkit-text-fill-color:#d21f2b!important;font-weight:900}
 #bets{position:relative!important;z-index:2!important;background:transparent!important;background-color:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:#17202a!important}
 #bets::placeholder{color:#8793a1!important;-webkit-text-fill-color:#8793a1!important}
@@ -16095,6 +16095,11 @@ body:not([data-admin="true"]) #syntaxGuideEntry #appEditionBadge{display:none!im
    return null;
   }
   function render(){
+   const rect=box.getBoundingClientRect(),parentRect=wrap.getBoundingClientRect(),cs=getComputedStyle(box);
+   layer.style.top=(rect.top-parentRect.top+wrap.scrollTop)+'px';
+   layer.style.left=(rect.left-parentRect.left+wrap.scrollLeft)+'px';
+   layer.style.width=rect.width+'px';layer.style.height=rect.height+'px';
+   ['paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','borderRadius','fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','textAlign','textIndent','tabSize'].forEach(k=>{layer.style[k]=cs[k]});
    const lines=String(box.value||'').split('\n');
    layer.innerHTML=lines.map(line=>{
     const range=leadingStationRange(line);

@@ -1717,8 +1717,6 @@ async function ttLoadProReports(rows,totals){
       }).join('');
     };
     const renderHeader='<div class="top10-rank-head"><span>#</span><span>Số</span><span>Cược</span><span>%</span></div>';
-    const stationLabels=[...new Set(rows.map(x=>String(x.station||'').trim()).filter(Boolean))]
-      .sort((a,b)=>stationDisplayName(a).localeCompare(stationDisplayName(b),'vi'));
     const typeOrder=(a,b)=>{
       const ai=order.indexOf(a.type),bi=order.indexOf(b.type);
       return (ai<0?99:ai)-(bi<0?99:bi)||String(a.type).localeCompare(String(b.type),'vi');
@@ -1751,9 +1749,8 @@ async function ttLoadProReports(rows,totals){
     el.innerHTML=['N','T','B'].map(r=>{
       const stationsForRegion=[...new Set(rows.filter(x=>x.region===r).map(x=>String(x.station||'').trim()).filter(Boolean))]
         .sort((a,b)=>stationDisplayName(a).localeCompare(stationDisplayName(b),'vi'));
-      const initialStation=stationsForRegion.length===1?stationsForRegion[0]:'';
       const stationOptions='<option value="">Tất cả đài</option>'+stationsForRegion.map(station=>
-        '<option value="'+encodeURIComponent(station)+'" '+(station===initialStation?'selected':'')+'>'+htmlEsc(stationDisplayName(station))+'</option>'
+        '<option value="'+encodeURIComponent(station)+'">'+htmlEsc(stationDisplayName(station))+'</option>'
       ).join('');
       return '<div class="top10-region-content" data-top-content="'+r+'" style="display:'+(r===selected?'block':'none')+'">'+
         '<div class="top10-period">'+dateLabel+' · '+regionLabels[r]+'</div>'+
@@ -1766,16 +1763,7 @@ async function ttLoadProReports(rows,totals){
     el.querySelectorAll('.top10-region-content').forEach(panel=>{
       const region=panel.dataset.topContent;
       const select=panel.querySelector('.top10-station-select');
-      const initialStation=decodeURIComponent(select?.value||'');
-      const initialRows=initialStation?rows.filter(x=>x.region===region&&String(x.station||'').trim()===initialStation):rows;
-      const initialData=initialStation?null:data;
-      if(initialData)renderReport(panel,initialData,'');
-      else{
-        const panelRows=initialRows;
-        const {data:stationData,error:stationError}= {data:null,error:null};
-        // A single available station has the same ranking as its region total.
-        renderReport(panel,data,'');
-      }
+      renderReport(panel,data,'');
       if(!select)return;
       select.addEventListener('change',async()=>{
         const station=decodeURIComponent(select.value||'');

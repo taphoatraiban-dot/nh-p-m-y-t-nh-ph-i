@@ -4233,7 +4233,12 @@ function splitBaoBeforeXcBoundary(raw){
  );
 }
 function parseBets(){
- const _sourcePhoi=String($('bets')?.value||'').replace(/\r/g,'');
+ const _sourcePhoi=String($('bets')?.value||'').replace(/\r/g,'')
+  // Shared three-digit XC lists are expanded once here, before Telegram and
+  // legacy normalizers can both expand the same list.
+  // 168.268xc6. -> 168xc6. + 268xc6.
+  .replace(/^([ \t]*)((?:\d{3}\s*\.\s*)+\d{3})\s*xc\s*(\d+(?:[,.]\d+)?n?)\s*\.?[ \t]*$/gim,
+    (_m,indent,numbers,stake)=>numbers.split(/\s*\.\s*/).filter(Boolean).map(n=>indent+n+'xc'+stake+'.').join('\n'));
  const _shortDaErrors=[];
  _sourcePhoi.replace(/(^|[^a-z0-9])((?:\d{2,4}[,.]\s*)*\d{2,4})d(\d+(?:[,.]\d+)?n?)/gim,(_m,_prefix,numbers,stake,offset,whole)=>{
   const line=whole.slice(0,offset).split('\n').length;

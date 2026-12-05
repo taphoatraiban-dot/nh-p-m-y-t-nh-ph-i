@@ -7452,7 +7452,6 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
         </div>`;
       }).join('')}
 
-      <div class="legacy-region-total"><div>Tiền Xác: <b>${money(gross[r])}</b></div><div>Tiền trúng: <b class="${by[r].win?'legacy-red':'legacy-blue'}">${window.__lotteryResultPending?'CHỜ KQ':money(by[r].win)}</b></div><div>Tổng Tiền ${thu<0?'Bù':'Thu'} : <b class="${thu<0?'legacy-red':'legacy-green'}">${money(thu)}</b></div></div>
     </section>`;
     if(r==='B') mbRegionPanelsHtml+=regionPanelHtml; else regionPanelsHtml+=regionPanelHtml;
   }

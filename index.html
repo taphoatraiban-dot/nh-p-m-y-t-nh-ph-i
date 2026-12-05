@@ -1689,7 +1689,7 @@ async function ttLoadProReports(rows,totals){
   const {data,error}=await sb.rpc('pro_calculation_report',{p_rows:rows});
   if(error)throw error;
   if(epoch!==window.__ttReportEpoch || ttCurrentEdition!=='pro' || !hosts.every(el=>el.isConnected))return;
-  const order=['Bao 2','Bao 3','Bao 4','DA','DAO BL','DAO XC','DD','XC','BAO 7','XC-ĐẦU','XC-ĐUÔI','ĐUÔI'];
+  const order=['Bao 2','Bao 3','Bao 4','DA','DAO BL','DAO XC','DD','XC','BAO 7','BAO 8','XC-ĐẦU','XC-ĐUÔI','ĐUÔI'];
   const signed=v=>(Math.round(v)>0?'+':'')+Math.round(v).toLocaleString('vi-VN')+'k';
   for(const el of hosts){
    if(el.dataset.proReport==='summary'){
@@ -7093,7 +7093,7 @@ $('date').addEventListener('change',()=>{const chosen=$('date').value;lotteryRes
 function priceForRow(row,c){
   // QUY TẮC: phần thưởng dùng bảng GỐC ĐANG DÙNG (c), không dùng CÒ NHẬN CHO KHÁCH.
   let k=row.type.toLowerCase();
-  if(row.type==='BAO 7' || row.type==='DAO BL'){
+  if(row.type==='BAO 7' || row.type==='BAO 8' || row.type==='DAO BL'){
     const len=String((row.numbers&&row.numbers[0])||'').length;
     k=len===2?'b2':len===3?'b3':len===4?'b4':'b2';
   }
@@ -7320,7 +7320,7 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
     if(!order.includes(key)) order.push(key);
   }
 
-  const typeOrder=['Bao 2','Bao 3','Bao 4','DA','DAO BL','DAO XC','DD','XC','BAO 7','XC-ĐẦU','XC-ĐUÔI','ĐUÔI'];
+  const typeOrder=['Bao 2','Bao 3','Bao 4','DA','DAO BL','DAO XC','DD','XC','BAO 7','BAO 8','XC-ĐẦU','XC-ĐUÔI','ĐUÔI'];
   const regionName={N:'MIỀN NAM',T:'MIỀN TRUNG',B:'MIỀN BẮC'};
   const regionRows=r=>visibleRows.filter(x=>x.region===r);
   const regionDetails=r=>visibleDetails.filter(x=>x.row.region===r);

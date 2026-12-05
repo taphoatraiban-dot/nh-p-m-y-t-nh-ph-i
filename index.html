@@ -3630,6 +3630,7 @@ function stationToken(t, dateValue){
  if(["2dmtdanangquangngai","2dmtdnangqngai","dnangqngai","danangquangngai"].includes(t)) return {region:"T",stations:2,label:"2 Đài MT",fixedStations:["Đà Nẵng","Quảng Ngãi"],crossProvinces:["Đà Nẵng","Quảng Ngãi"],cross2:true};
  if(["dnangqngaidnong","danangquangngaidaknong"].includes(t)) return {region:"T",stations:3,label:"3 Đài MT: Đà Nẵng + Quảng Ngãi + Đắk Nông",fixedStations:["Đà Nẵng","Quảng Ngãi","Đắk Nông"],crossProvinces:["Đà Nẵng","Quảng Ngãi","Đắk Nông"]};
  if(["tplabp","tpholanbphuoc","hcmloanbp"].includes(t)) return {region:"N",stations:3,label:"3 Đài MN: TP.HCM + Long An + Bình Phước",fixedStations:["TP.HCM","Long An","Bình Phước"],crossProvinces:["TP.HCM","Long An","Bình Phước"]};
+ if(t==="labphg") return {region:"N",stations:3,label:"3 Đài MN: Long An + Bình Phước + Hậu Giang",fixedStations:["Long An","Bình Phước","Hậu Giang"],crossProvinces:["Long An","Bình Phước","Hậu Giang"]};
  if(["tplahg","tpholanhgiang"].includes(t)) return {region:"N",stations:3,label:"3 Đài MN: TP.HCM + Long An + Hậu Giang",fixedStations:["TP.HCM","Long An","Hậu Giang"],crossProvinces:["TP.HCM","Long An","Hậu Giang"]};
  if(t==="tpbphg") return {region:"N",stations:3,label:"3 Đài MN: TP.HCM + Bình Phước + Hậu Giang",fixedStations:["TP.HCM","Bình Phước","Hậu Giang"],crossProvinces:["TP.HCM","Bình Phước","Hậu Giang"]};
  if(["vlbdtv","vinhlongbduongtravinh","vlongbduongtvinh"].includes(t)) return {region:"N",stations:3,label:"3 Đài MN: Vĩnh Long + Bình Dương + Trà Vinh",fixedStations:["Vĩnh Long","Bình Dương","Trà Vinh"],crossProvinces:["Vĩnh Long","Bình Dương","Trà Vinh"]};
@@ -4927,8 +4928,8 @@ function parseBets(){
     if(mFourMN){tok='tpholanbphuochgiang';q=stationToken(tok,stationDateForLine);s=s.slice(mFourMN[0].length).trim();}
   }
   if(!q){
-    const mTripleMN=s.match(/^\s*(?:tplabp|tpholanbphuoc|hcmloanbp|tplahg|tpholanhgiang|tpbphg)(?:[.,:;\s]*)(?=\d)/i);
-    if(mTripleMN){tok=/^(?:tplahg|tpholanhgiang)$/i.test(mTripleMN[0].trim())?'tplahg':(/^tpbphg$/i.test(mTripleMN[0].trim())?'tpbphg':'tplabp');q=stationToken(tok,stationDateForLine);s=s.slice(mTripleMN[0].length).trim();}
+    const mTripleMN=s.match(/^\s*(?:tplabp|tpholanbphuoc|hcmloanbp|tplahg|tpholanhgiang|tpbphg|labphg)(?:[.,:;\s]*)(?=\d)/i);
+    if(mTripleMN){const alias=mTripleMN[0].trim().replace(/[.,:;]+$/,'').toLowerCase();tok=alias==='labphg'?'labphg':/^(?:tplahg|tpholanhgiang)$/.test(alias)?'tplahg':alias==='tpbphg'?'tpbphg':'tplabp';q=stationToken(tok,stationDateForLine);s=s.slice(mTripleMN[0].length).trim();}
   }
   if(!q){
     const mVLBdtv=s.match(/^\s*(?:vlbdtv|vinhlongbduongtravinh|vlongbduongtvinh)(?:[.,:;\s]*)(?=\d)/i);

@@ -1721,22 +1721,27 @@ async function ttLoadProReports(rows,totals){
       const sorted=(data.top10||[]).filter(x=>x.region===r).slice();
       const stats=(data.summary||[]).filter(x=>x.region===r);
       const stakeFor=type=>Number(stats.find(x=>x.type===type)?.gross)||0;
-      const byStake=(a,b)=>stakeFor(b.type)-stakeFor(a.type)||(order.indexOf(a.type)-order.indexOf(b.type));
-      const options=sorted.slice().sort(byStake);
-      const defaultType=options[0]?.type||'';
+      const typeOrder=(a,b)=>{
+        const ai=order.indexOf(a.type),bi=order.indexOf(b.type);
+        return (ai<0?99:ai)-(bi<0?99:bi)||String(a.type).localeCompare(String(b.type),'vi');
+      };
+      const options=sorted.slice().sort(typeOrder);
+      const defaultType=sorted.slice().sort((a,b)=>stakeFor(b.type)-stakeFor(a.type)||typeOrder(a,b))[0]?.type||'';
       const chosen=sorted.find(x=>x.type===defaultType);
       const total=stakeFor(defaultType);
       return '<div class="top10-region-content" data-top-content="'+r+'" style="display:'+(r===selected?'block':'none')+'">'+
         '<div class="top10-period">'+dateLabel+' · '+regionLabels[r]+'</div>'+
-        '<label class="top10-filter-label">LOẠI CƯỢC<select class="top10-type-select" aria-label="Chọn loại cược">'+
-        options.map(x=>'<option value="'+encodeURIComponent(x.type)+'" '+(x.type===defaultType?'selected':'')+'>'+htmlEsc(x.type)+' · '+money(stakeFor(x.type))+'</option>').join('')+
-        '</select></label>'+
+        '<div class="top10-category-label">CHỌN LOẠI CƯỢC</div>'+
+        '<div class="top10-type-buttons">'+
+        options.map(x=>'<button type="button" class="top10-type-btn'+(x.type===defaultType?' active':'')+'" data-top-type="'+encodeURIComponent(x.type)+'">'+htmlEsc(x.type)+'</button>').join('')+
+        '</div>'+
         '<div class="top10-type-total"><span>TỔNG CƯỢC LOẠI ĐANG CHỌN</span><b>'+money(total)+'</b></div>'+
         '<div class="top10-list">'+renderHeader+rowsHtml(chosen?.items,total)+'</div></div>';
     }).join('');
-    el.querySelectorAll('.top10-type-select').forEach(select=>select.addEventListener('change',()=>{
-      const panel=select.closest('.top10-region-content');
-      const type=decodeURIComponent(select.value);
+    el.querySelectorAll('.top10-type-btn').forEach(btn=>btn.addEventListener('click',()=>{
+      const panel=btn.closest('.top10-region-content');
+      const type=decodeURIComponent(btn.dataset.topType||'');
+      panel.querySelectorAll('.top10-type-btn').forEach(x=>x.classList.toggle('active',x===btn));
       const stat=(data.summary||[]).find(x=>x.region===panel.dataset.topContent&&x.type===type);
       const total=Number(stat?.gross)||0;
       const totalNode=panel.querySelector('.top10-type-total b');
@@ -7413,9 +7418,9 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
   }
 
   // TOP 10: một bảng duy nhất, đặt sau toàn bộ chi tiết Nam/Trung/Bắc.
-  const top10BottomHtml = `<details class="top10-box top10-bottom-box" id="top10Bottom">
-    <summary class="top10-disclosure"><span class="top10-title">TOP 10 · CƯỢC CAO</span><span class="tt-customer-name tt-name-top10" ${ttShowNames?'':'hidden'}>— ${ttCustomerName}</span><span class="top10-disclosure-state" aria-hidden="true"></span></summary>
-    <div class="top10-buttons">
+  const top10BottomHtml = `<details class="top10-box top10-bottom-box" id="top10Bottom" open>
+    <summary class="top10-disclosure"><span class="top10-title">TOP 10 SỐ LỚN NHẤT</span><span class="tt-customer-name tt-name-top10" ${ttShowNames?'':'hidden'}>— ${ttCustomerName}</span><span class="top10-disclosure-state" aria-hidden="true"></span></summary>
+    <div class="top10-prompt">Chọn miền bên dưới</div>\n    <div class="top10-buttons">
       <button type="button" class="top10-bottom-btn active" data-top-region="N">NAM</button>
       <button type="button" class="top10-bottom-btn" data-top-region="T">TRUNG</button>
       <button type="button" class="top10-bottom-btn" data-top-region="B">BẮC</button>
@@ -16212,6 +16217,78 @@ body.app-unlocked .total-card .total-table tfoot td:last-child{border-right:1px 
 body.app-unlocked .total-card .old-balance-row{
  border:1px solid #d2deeb!important;background:linear-gradient(110deg,#f1f5f9,#fff)!important;
  box-shadow:0 2px 7px rgba(30,41,59,.05)!important
+}
+</style>
+
+<style id="top10-reference-layout-v1">
+#top10Bottom{
+ margin:12px 0!important;padding:12px!important;border:2px solid #c9a5a5!important;
+ border-radius:14px!important;background:linear-gradient(180deg,#fffafa,#fff 38%,#fffafa)!important;
+ box-shadow:0 4px 14px rgba(111,35,45,.08)!important
+}
+#top10Bottom>.top10-disclosure{
+ display:flex!important;flex-wrap:wrap!important;justify-content:center!important;
+ gap:5px 8px!important;min-height:0!important;margin:0!important;padding:5px 4px 0!important;
+ border:0!important;border-radius:0!important;background:transparent!important
+}
+#top10Bottom .top10-title{
+ flex:1 0 100%!important;text-align:center!important;color:#b42332!important;
+ font-size:clamp(17px,4.5vw,21px)!important;font-weight:900!important;line-height:1.25!important;
+ text-transform:uppercase!important
+}
+#top10Bottom .tt-name-top10{max-width:65%!important}
+#top10Bottom .top10-disclosure-state{padding:4px 9px!important}
+#top10Bottom .top10-prompt{
+ margin:3px 0 7px!important;text-align:center!important;color:#a34c54!important;
+ font-size:12px!important;font-style:italic!important;font-weight:800!important
+}
+#top10Bottom .top10-buttons{
+ display:flex!important;justify-content:center!important;gap:7px!important;flex-wrap:wrap!important;
+ margin:4px 0 10px!important;padding:0!important
+}
+#top10Bottom .top10-bottom-btn{
+ min-width:76px!important;min-height:38px!important;padding:6px 12px!important;
+ border:1px solid #cbd5e1!important;border-radius:9px!important;background:#fff!important;
+ color:#475569!important;font-size:14px!important;font-weight:800!important
+}
+#top10Bottom .top10-bottom-btn.active{
+ border-color:#c52232!important;background:#c52232!important;color:#fff!important;
+ box-shadow:0 2px 6px rgba(197,34,50,.2)!important
+}
+#top10Bottom .top10-period{
+ margin:0 0 7px!important;padding:6px 8px!important;border-radius:8px!important;
+ background:#f8fafc!important;color:#64748b!important;text-align:center!important;
+ font-size:10px!important;font-weight:800!important
+}
+#top10Bottom .top10-category-label{
+ margin:4px 2px!important;color:#64748b!important;font-size:10px!important;
+ font-weight:900!important;text-align:center!important
+}
+#top10Bottom .top10-type-buttons{
+ display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:6px!important;
+ margin:4px 0 9px!important
+}
+#top10Bottom .top10-type-btn{
+ min-height:34px!important;padding:5px 10px!important;border:1px solid #cbd5e1!important;
+ border-radius:8px!important;background:#fff!important;color:#475569!important;
+ font-size:13px!important;font-weight:700!important;line-height:1.1!important
+}
+#top10Bottom .top10-type-btn.active{
+ border-color:#c52232!important;background:#fff1f2!important;color:#b42332!important;
+ box-shadow:0 1px 4px rgba(185,28,28,.12)!important
+}
+#top10Bottom .top10-type-total{
+ margin:6px 0!important;border:1px solid #bbf7d0!important;border-radius:9px!important
+}
+#top10Bottom .top10-list{
+ overflow:hidden!important;border:1px solid #dbe4ef!important;border-radius:10px!important;background:#fff!important
+}
+#top10Bottom .top10-rank-head{background:#eef2f7!important}
+#top10Bottom .top10-rank-row:nth-child(odd){background:#f8fafc!important}
+@media(max-width:390px){
+ #top10Bottom{padding:9px!important}
+ #top10Bottom .top10-bottom-btn{min-width:68px!important;min-height:35px!important;font-size:13px!important}
+ #top10Bottom .top10-type-btn{padding:5px 8px!important;font-size:12px!important}
 }
 </style>
 </html>

@@ -16054,6 +16054,58 @@ body:not([data-admin="true"]) #syntaxGuideEntry #appEditionBadge{display:none!im
 #statsCustomerSearch{grid-column:1/-1!important;width:100%!important;min-width:0!important;height:38px!important;padding:7px 10px!important;border:1px solid #d6deea!important;border-radius:9px!important;background:#f8fafc!important;font-size:13px!important}
 #statsCustomerSort,#statsCustomerSelect{width:100%!important;min-width:0!important;height:38px!important;padding:6px 8px!important;border:1px solid #d6deea!important;border-radius:9px!important;background:#fff!important;color:#334155!important;font-size:12px!important;font-weight:700!important}
 </style>
+<style id="bets-station-highlight-style">
+.phoi-input-wrap{position:relative!important}
+#betsHighlightLayer{position:absolute;inset:0;z-index:1;box-sizing:border-box;width:100%;height:100%;margin:0;padding:11px;border:1px solid transparent;border-radius:10px;overflow:hidden;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;color:#17202a;font-family:ui-monospace,monospace;font-size:14px;line-height:1.45}
+#betsHighlightLayer .station-red{color:#d21f2b;font-weight:900}
+#bets{position:relative!important;z-index:2!important;background:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:#17202a!important}
+#bets::placeholder{color:#8793a1!important;-webkit-text-fill-color:#8793a1!important}
+#bets::selection{background:rgba(59,130,246,.28)!important;color:transparent!important}
+#betsCard .phoi-corner-btn{z-index:3!important}
+</style>
+<script id="bets-station-highlight-script">
+(function(){
+ function attach(){
+  const box=document.getElementById('bets'),wrap=box&&box.parentElement;
+  if(!box||!wrap||box.dataset.stationHighlightReady)return;
+  box.dataset.stationHighlightReady='1';
+  const layer=document.createElement('div');
+  layer.id='betsHighlightLayer';layer.setAttribute('aria-hidden','true');
+  wrap.insertBefore(layer,box);
+  const escapeHtml=value=>String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  function leadingStationRange(line){
+   const offset=(line.match(/^\s*/)||[''])[0].length,rest=line.slice(offset);
+   const candidates=[];
+   const first=rest.match(/^([^\s,;]+)/);
+   if(first)candidates.push(first[1].replace(/[.,:]+$/,''));
+   const words=rest.match(/^([A-Za-zÀ-ỹĐđ₫]+(?:[.'’-]?[A-Za-zÀ-ỹĐđ₫]+)?(?:[ \t]+[A-Za-zÀ-ỹĐđ₫]+(?:[.'’-]?[A-Za-zÀ-ỹĐđ₫]+)?){0,3})/);
+   if(words)candidates.push(words[1].replace(/[.,:;]+$/,''));
+   const resolver=typeof stationToken==='function'?stationToken:null;
+   if(!resolver)return null;
+   for(const candidate of [...new Set(candidates)].sort((a,b)=>b.length-a.length)){
+    if(!candidate)continue;
+    try{const found=resolver(candidate,document.getElementById('date')?.value||'');if(found&&(found.region||found.fixedStations||found.crossProvinces))return [offset,offset+candidate.length];}catch(_){}
+   }
+   return null;
+  }
+  function render(){
+   const lines=String(box.value||'').split('\n');
+   layer.innerHTML=lines.map(line=>{
+    const range=leadingStationRange(line);
+    if(!range)return escapeHtml(line);
+    return escapeHtml(line.slice(0,range[0]))+'<span class="station-red">'+escapeHtml(line.slice(range[0],range[1]))+'</span>'+escapeHtml(line.slice(range[1]));
+   }).join('\n');
+   layer.scrollTop=box.scrollTop;layer.scrollLeft=box.scrollLeft;
+  }
+  box.addEventListener('input',render);
+  box.addEventListener('scroll',render,{passive:true});
+  box.addEventListener('change',render);
+  window.addEventListener('resize',render);
+  render();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
+})();
+</script>
 </html>
 
 <!-- Customer statistics mobile layout refresh -->

@@ -8552,7 +8552,9 @@ function applyClipboardTextAt(text,start,end,showStatus){
   if(showStatus)setStatus('✓ Đã dán '+value.split('\n').length+' dòng ('+value.length+' ký tự). Kiểm tra đủ tin trước khi bấm OK.','ok');
   clearTimeout(__phoiInputTimer);clearTimeout(window.__cuncunPasteFinishTimer);
   window.__cuncunPasteFinishTimer=setTimeout(function(){
-    __phoiPasting=false;clearBetsHighlights();autoReadPhoi();
+    __phoiPasting=false;
+    if(typeof normalizePasteVisible==='function')normalizePasteVisible();
+    clearBetsHighlights();autoReadPhoi();
   },1200);
 }
 $('bets').addEventListener('paste',function(e){
@@ -8590,7 +8592,9 @@ $('bets').addEventListener('paste',function(e){
     },80);
   }).catch(()=>{});
   window.__cuncunPasteFinishTimer=setTimeout(function(){
-    __phoiPasting=false;clearBetsHighlights();autoReadPhoi();
+    __phoiPasting=false;
+    if(typeof normalizePasteVisible==='function')normalizePasteVisible();
+    clearBetsHighlights();autoReadPhoi();
   },1200);
 },true);
 
@@ -8617,6 +8621,7 @@ $('bets').addEventListener('input',function(e){
           try{box.setSelectionRange(keepPos,keepPos)}catch(err){}
         }
       }
+      if(typeof normalizePasteVisible==='function')normalizePasteVisible();
       clearBetsHighlights();
       autoReadPhoi();
     },1200);

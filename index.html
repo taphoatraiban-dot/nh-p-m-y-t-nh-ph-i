@@ -8553,6 +8553,7 @@ function applyClipboardTextAt(text,start,end,showStatus){
   clearTimeout(__phoiInputTimer);clearTimeout(window.__cuncunPasteFinishTimer);
   window.__cuncunPasteFinishTimer=setTimeout(function(){
     __phoiPasting=false;
+    // Drop Telegram sender/time headers after the full native paste has landed.
     if(typeof normalizePasteVisible==='function')normalizePasteVisible();
     clearBetsHighlights();autoReadPhoi();
   },1200);

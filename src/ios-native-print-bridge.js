@@ -84,10 +84,19 @@
           const end=Number.isInteger(box.selectionEnd)?box.selectionEnd:box.value.length;
           if(typeof box.setRangeText==='function')box.setRangeText(text.replace(/\r\n?/g,'\n').replace(/\\n/g,'\n'),start,end,'end');
           else box.value=box.value.slice(0,start)+text+box.value.slice(end);
-          const EventCtor=doc.defaultView.Event;
+          // Use the same Telegram cleanup that DÒ SAI runs, immediately after full multi-paste.
+          const view=doc.defaultView;
+          if(typeof view.cleanTelegramPhoiText==='function'){
+            const cleaned=view.cleanTelegramPhoiText(box.value);
+            if(cleaned&&cleaned!==box.value)box.value=cleaned;
+          }
+          try{box.setSelectionRange(box.value.length,box.value.length)}catch(_){}
+          const EventCtor=view.Event;
           box.dispatchEvent(new EventCtor('input',{bubbles:true}));
           box.dispatchEvent(new EventCtor('change',{bubbles:true}));
-          box.focus();message.textContent=parts.filter(Boolean).length>1?'Đã ghép '+parts.filter(Boolean).length+' mục clipboard thành nhiều dòng.':'Đã dán nội dung clipboard.';
+          box.focus();
+          if(typeof view.autoReadPhoi==='function')view.autoReadPhoi();
+          message.textContent=parts.filter(Boolean).length>1?'Đã ghép '+parts.filter(Boolean).length+' mục clipboard thành nhiều dòng.':'Đã dán nội dung clipboard.';
         }catch{
           message.textContent='iPhone chưa cho phép đọc clipboard. Chạm giữ ô nhập rồi chọn “Dán”.';
         }finally{button.disabled=false;}

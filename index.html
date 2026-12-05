@@ -7620,6 +7620,9 @@ function openStatistics(){
   ov.innerHTML=`<div class="stats-modal"><div class="stats-head"><b>THỐNG KÊ KHÁCH</b><button class="stats-close" id="statsClose">×</button></div><details class="stats-backup"><summary>🗃 Sao lưu dữ liệu</summary><div class="ts-backup-tools"><button type="button" id="tsBackupExport">⬇ Sao lưu</button><button type="button" id="tsBackupImport">⬆ Khôi phục</button><input type="file" id="tsBackupFile" accept="application/json,.json" hidden></div></details><div id="statsMonthPicker" style="display:block;padding:7px 10px;background:#fff;border-bottom:1px solid #e2e8f0"><label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px">THÁNG <input id="statsMonth" type="month" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px"></label></div><div id="statsPeriodNote" style="padding:8px 12px;background:#f8fafc;color:#475569;font-size:12px;line-height:1.45"></div><div id="statsBody"></div></div>`;
   document.body.appendChild(ov);
   let showCo=false,range='month',days=8,selectedCustomer='',customerQuery='',customerSort='name';
+  const flipToday=new Date();flipToday.setHours(0,0,0,0);
+  const flipIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  let flipFrom=flipIso(new Date(flipToday.getFullYear(),flipToday.getMonth(),1)),flipTo=flipIso(flipToday),flipQuery='',flipSelected=new Set();
   const nowMonth=new Date();
   let monthValue=nowMonth.getFullYear()+'-'+String(nowMonth.getMonth()+1).padStart(2,'0');
   const monthInput=ov.querySelector('#statsMonth');
@@ -7726,9 +7729,51 @@ function openStatistics(){
       <div class="stats-overview-card"><small>TỔNG TIỀN CÒ</small>${statSigned(overallCommission)}</div>
     </div>
     <div class="stats-period-small">${periodTitle} · ${activeCustomerCount}/${names.length} khách · ${daysWithData} ngày có phơi</div>
+    <details style="margin:10px;padding:10px;border:1px solid #cbd5e1;border-radius:12px;background:#fff">
+      <summary style="font-weight:900;color:#173b63;cursor:pointer">↔ ĐẢO CHIỀU THU/BÙ THEO TÊN</summary>
+      <p style="font-size:12px;line-height:1.5;color:#475569;margin:8px 0">Báo cáo này chỉ đổi dấu Thu/Bù để xem đối chiếu. Không sửa phơi, bảng tổng ngày hoặc số dư đã lưu.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <label style="font-size:12px;font-weight:700">Từ ngày<input id="flipFromDate" type="date" style="display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid #cbd5e1;border-radius:8px"></label>
+        <label style="font-size:12px;font-weight:700">Đến ngày<input id="flipToDate" type="date" style="display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid #cbd5e1;border-radius:8px"></label>
+      </div>
+      <input id="flipNameSearch" type="search" placeholder="Tìm tên khách…" style="width:100%;box-sizing:border-box;margin:8px 0;padding:9px;border:1px solid #cbd5e1;border-radius:8px">
+      <div style="display:flex;gap:8px;margin-bottom:7px"><button type="button" id="flipSelectVisible">Chọn tên đang hiện</button><button type="button" id="flipClearNames">Bỏ chọn</button></div>
+      <div id="flipNameList" style="max-height:180px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px;padding:6px"></div>
+      <button type="button" id="flipRun" style="width:100%;margin-top:8px;padding:10px;border:0;border-radius:9px;background:#174b78;color:#fff;font-weight:900">TẠO BẢNG ĐẢO THU/BÙ</button>
+      <div id="flipReportResult" style="margin-top:10px"></div>
+    </details>
     <div class="stats-customer-tools"><input id="statsCustomerSearch" type="search" value="${htmlEsc(customerQuery)}" placeholder="Tìm tên khách…" aria-label="Tìm tên khách"><select id="statsCustomerSort" aria-label="Sắp xếp khách"><option value="name" ${customerSort==='name'?'selected':''}>Tên A–Z</option><option value="net-desc" ${customerSort==='net-desc'?'selected':''}>Thu/Bù cao nhất</option><option value="net-asc" ${customerSort==='net-asc'?'selected':''}>Thu/Bù thấp nhất</option><option value="gross-desc" ${customerSort==='gross-desc'?'selected':''}>Tiền xác cao nhất</option></select><select id="statsCustomerSelect" aria-label="Chọn khách"><option value="">Chọn khách</option>${customerCards}</select></div>
     <div id="statsCustomerDetail" class="stats-customer-detail">${detailHtml}</div>`;
-    const customerSelect=body.querySelector('#statsCustomerSelect');
+    const flipFromInput=body.querySelector('#flipFromDate'),flipToInput=body.querySelector('#flipToDate');
+    if(flipFromInput)flipFromInput.value=flipFrom;
+    if(flipToInput)flipToInput.value=flipTo;
+    const flipList=body.querySelector('#flipNameList'),flipSearch=body.querySelector('#flipNameSearch');
+    const drawFlipNames=()=>{
+      if(!flipList)return;
+      const q=flipQuery.trim().toLocaleLowerCase('vi');
+      const visible=names.filter(n=>!q||String(n).toLocaleLowerCase('vi').includes(q));
+      flipList.innerHTML=visible.length?visible.map(n=>'<label style="display:flex;gap:8px;align-items:center;padding:6px 3px;border-bottom:1px solid #f1f5f9"><input type="checkbox" data-flip-name="'+htmlEsc(n)+'" '+(flipSelected.has(n)?'checked':'')+'><span>'+htmlEsc(n)+'</span></label>').join(''):'<span style="color:#64748b">Không tìm thấy tên.</span>';
+      flipList.querySelectorAll('[data-flip-name]').forEach(cb=>cb.addEventListener('change',()=>{const n=cb.dataset.flipName;if(cb.checked)flipSelected.add(n);else flipSelected.delete(n)}));
+    };
+    drawFlipNames();
+    if(flipSearch){flipSearch.value=flipQuery;flipSearch.addEventListener('input',()=>{flipQuery=flipSearch.value;drawFlipNames()})}
+    flipFromInput?.addEventListener('change',()=>{flipFrom=flipFromInput.value});
+    flipToInput?.addEventListener('change',()=>{flipTo=flipToInput.value});
+    body.querySelector('#flipSelectVisible')?.addEventListener('click',()=>{const q=flipQuery.trim().toLocaleLowerCase('vi');names.filter(n=>!q||String(n).toLocaleLowerCase('vi').includes(q)).forEach(n=>flipSelected.add(n));drawFlipNames()});
+    body.querySelector('#flipClearNames')?.addEventListener('click',()=>{flipSelected.clear();drawFlipNames()});
+    body.querySelector('#flipRun')?.addEventListener('click',()=>{
+      const result=body.querySelector('#flipReportResult');
+      const from=flipFromInput?.value||'',to=flipToInput?.value||'';
+      if(!from||!to||from>to){if(result)result.innerHTML='<p style="color:#b91c1c">Chọn khoảng ngày hợp lệ trước.</p>';return}
+      if(!flipSelected.size){if(result)result.innerHTML='<p style="color:#b91c1c">Chọn ít nhất một tên khách.</p>';return}
+      const picked=all.filter(r=>flipSelected.has(r.name)&&String(r.date||'')>=from&&String(r.date||'')<=to).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.name).localeCompare(String(b.name),'vi'));
+      if(!picked.length){if(result)result.innerHTML='<p style="color:#64748b">Không có bảng tổng ngày đã lưu trong khoảng đã chọn.</p>';return}
+      const original=picked.reduce((z,r)=>z+(Number(r.totalThu)||0),0);
+      const amount=v=>{v=Number(v)||0;return v===0?'0':(v<0?'BÙ ':'THU ')+money(Math.abs(v))};
+      const grouped=[...flipSelected].filter(name=>picked.some(r=>r.name===name));
+      result.innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px"><div style="padding:8px;background:#f1f5f9;border-radius:8px">Thu/Bù đang lưu<br><b>'+statSigned(original)+'</b></div><div style="padding:8px;background:#eff6ff;border-radius:8px">Sau khi đảo<br><b>'+statSigned(-original)+'</b></div></div><div style="font-size:12px;color:#475569;margin-bottom:6px">'+picked.length+' bảng ngày · '+grouped.length+' tên</div><div style="overflow:auto;max-height:360px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th style="text-align:left;padding:6px;border-bottom:1px solid #cbd5e1">Ngày</th><th style="text-align:left;padding:6px;border-bottom:1px solid #cbd5e1">Tên</th><th style="text-align:right;padding:6px;border-bottom:1px solid #cbd5e1">Đang lưu</th><th style="text-align:right;padding:6px;border-bottom:1px solid #cbd5e1">Sau đảo</th></tr></thead><tbody>'+picked.map(r=>'<tr><td style="padding:6px;border-bottom:1px solid #e2e8f0">'+String(r.date).split('-').reverse().join('/')+'</td><td style="padding:6px;border-bottom:1px solid #e2e8f0">'+htmlEsc(r.name)+'</td><td style="text-align:right;padding:6px;border-bottom:1px solid #e2e8f0">'+amount(r.totalThu)+'</td><td style="text-align:right;padding:6px;border-bottom:1px solid #e2e8f0">'+amount(-(Number(r.totalThu)||0))+'</td></tr>').join('')+'</tbody><tfoot><tr><th colspan="2" style="text-align:left;padding:6px">TỔNG</th><th style="text-align:right;padding:6px">'+amount(original)+'</th><th style="text-align:right;padding:6px">'+amount(-original)+'</th></tr></tfoot></table></div>';
+    });
+        const customerSelect=body.querySelector('#statsCustomerSelect');
     const refillCustomers=()=>{
       if(!customerSelect)return;
       const list=filteredNames();

@@ -8539,13 +8539,39 @@ function applyPhoiMax3PerLine(){
 // Không chặn thao tác Dán gốc của iPhone/Safari/Telegram.
 // Trình duyệt tự chèn TOÀN BỘ clipboard; sau khi dán xong mới đọc phôi một lần.
 $('bets').addEventListener('paste', function(){
+  const ta=$('bets');
+  const before=ta.value||'';
+  const start=ta.selectionStart==null?before.length:ta.selectionStart;
+  const end=ta.selectionEnd==null?start:ta.selectionEnd;
+  let fullClipboard=null;
+  // Call Clipboard API during the native paste gesture. On iPhone, Safari's
+  // native Paste can insert only one selected Telegram item while readText()
+  // returns the complete multi-message clipboard used by the app's paste button.
+  try{if(navigator.clipboard&&navigator.clipboard.readText)fullClipboard=navigator.clipboard.readText().catch(()=>null);}catch(_){}
   __phoiPasting=true;
   clearTimeout(__phoiInputTimer);
+  if(fullClipboard){
+    fullClipboard.then(function(full){
+      full=String(full||'').replace(/\r\n?/g,'\n');
+      if(!full)return;
+      setTimeout(function(){
+        const prefix=before.slice(0,start),suffix=before.slice(end),current=ta.value||'';
+        if(!current.startsWith(prefix)||!current.endsWith(suffix))return;
+        const inserted=current.slice(prefix.length,current.length-suffix.length||undefined);
+        if(full.length<=inserted.length||!full.includes(inserted.trim()))return;
+        const next=prefix+full+suffix;
+        ta.value=next;
+        const caret=prefix.length+full.length;
+        try{ta.setSelectionRange(caret,caret)}catch(_){}
+        ta.dispatchEvent(new Event('input',{bubbles:true}));
+      },80);
+    }).catch(()=>{});
+  }
   setTimeout(function(){
     __phoiPasting=false;
     clearBetsHighlights();
     autoReadPhoi();
-  }, 900);
+  }, 1200);
 }, true);
 
 $('bets').addEventListener('beforeinput',function(e){

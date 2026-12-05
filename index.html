@@ -4302,6 +4302,8 @@ function splitBaoBeforeXcBoundary(raw){
 }
 function parseBets(){
  const _sourcePhoi=String($('bets')?.value||'').replace(/\r/g,'')
+  // Keep Telegram sender/time headers visible in the textarea, but ignore them in parser input.
+  .replace(/(^|\n)[^\n]*,\s*\[[^\]\n]*\d{1,2}:\d{2}(?::\d{2})?[^\]\n]*\]\s*(?=\n|$)/g,'$1')
   // Shared three-digit XC lists are expanded once here, before Telegram and
   // legacy normalizers can both expand the same list.
   // 168.268xc6. -> 168xc6. + 268xc6.
@@ -12688,8 +12690,10 @@ function init(){
  choose.addEventListener("click",()=>{const shown=visible();const all=shown.length>0&&shown.every(m=>selected.has(m.id));selected=all?new Set():new Set(shown.map(m=>m.id));area.querySelectorAll("input[type=checkbox]").forEach(x=>x.checked=!all)});
  importBtn.addEventListener("click",()=>{
   const input=document.getElementById("bets");if(!input)return;
-  const existing=new Set(input.value.split(/\n\s*\n/).map(v=>v.trim().toLowerCase()).filter(Boolean));
-  const lines=visible().filter(m=>selected.has(m.id)).sort((a,b)=>new Date(a.message_date)-new Date(b.message_date)).map(m=>String(m.message_text||"").trim()).filter(t=>{const key=t.toLowerCase();if(!key||existing.has(key))return false;existing.add(key);return true});
+  const normalize=v=>String(v||"").normalize("NFKC").replace(/\s+/g," ").trim().toLowerCase();
+  const existing=new Set(input.value.split(/\n\s*\n/).map(normalize).filter(Boolean));
+  const seen=new Set();
+  const lines=visible().filter(m=>selected.has(m.id)).sort((a,b)=>new Date(a.message_date)-new Date(b.message_date)).map(m=>window.cuncunFormatTelegramPaste(m)).filter(t=>{const key=normalize(t);if(!key||existing.has(key)||seen.has(key))return false;seen.add(key);return true});
   if(!lines.length){status.textContent="Chưa chọn tin mới hoặc tin đã có trong ô tính.";return}
   input.value=[input.value.trim(),lines.join("\n\n")].filter(Boolean).join("\n\n");
   input.dispatchEvent(new Event("input",{bubbles:true}));document.getElementById("betsCard").open=true;status.textContent="Đã đưa "+lines.length+" tin vào ô tính.";
@@ -14192,7 +14196,8 @@ $("tgImport").addEventListener("click",()=>{
  const input=$("bets");if(!input)return;
  const normalize=v=>String(v||"").normalize("NFKC").replace(/\s+/g," ").trim().toLowerCase();
  const existing=new Set(input.value.split(/\n\s*\n/).map(normalize).filter(Boolean));
- const unique=[];for(const m of items){const body=String(m.message_text||"").trim(),key=normalize(body);if(key&&!existing.has(key)){unique.push(body);existing.add(key);}}
+ const seen=new Set(),unique=[];
+ for(const m of items){const record=window.cuncunFormatTelegramPaste(m),key=normalize(record);if(key&&!existing.has(key)&&!seen.has(key)){unique.push(record);seen.add(key);}}
  if(!unique.length){$("tgInboxStatus").textContent="Tất cả tin đã chọn đều trùng với nội dung trong ô nhập.";return;}
  const text=unique.join("\n\n");
  input.value=[input.value.trim(),text].filter(Boolean).join("\n\n");
@@ -14476,10 +14481,10 @@ async function copyText(str){
 function importMessages(items){
  if(!items.length){status.textContent="Chưa có tin để đưa vào ô nhập.";return;}
  const box=document.getElementById("bets");if(!box){status.textContent="Không tìm thấy ô nhập liệu.";return;}
- const text=items.slice().reverse().map(m=>m.message_text).join("\n");
- box.value=(box.value.trim()?box.value.replace(/\s*$/,"")+"\n":"")+text;
+ const text=items.slice().reverse().map(m=>window.cuncunFormatTelegramPaste(m)).join("\n\n");
+ box.value=(box.value.trim()?box.value.replace(/\s*$/,"")+"\n\n":"")+text;
  box.dispatchEvent(new Event("input",{bubbles:true}));
- status.textContent="Đã đưa "+items.length+" tin vào ô nhập liệu.";
+ status.textContent="Đã đưa "+items.length+" tin gồm tên người gửi và ngày giờ vào ô nhập liệu.";
  box.scrollIntoView({behavior:"smooth",block:"center"});
 }
 async function hideMessages(items){
@@ -16105,6 +16110,16 @@ body:not([data-admin="true"]) #syntaxGuideEntry #appEditionBadge{display:none!im
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
 })();
+</script>
+<script id="telegram-paste-metadata-helper">
+window.cuncunFormatTelegramPaste=function(message){
+ const body=String(message?.message_text||"").trim();
+ const sender=String(message?.sender_name||message?.origin_name||message?.group_name||message?.selected_group||"Người gửi").trim();
+ const rawTime=message?.message_date||message?.received_at||message?.created_at||"";
+ const date=new Date(rawTime);
+ const stamp=Number.isFinite(date.getTime())?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Ho_Chi_Minh",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date):"Không rõ giờ";
+ return sender+", ["+stamp+"]\n"+body;
+};
 </script>
 </html>
 

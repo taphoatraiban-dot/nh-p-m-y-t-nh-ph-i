@@ -70,7 +70,7 @@ function init(){
   const insertClipboardText=pasted=>{
    const start=Number.isInteger(betInput.selectionStart)?betInput.selectionStart:betInput.value.length;
    const end=Number.isInteger(betInput.selectionEnd)?betInput.selectionEnd:betInput.value.length;
-   const clean=pasted.replace(/\\r\\n?/g,'\\n');
+   const clean=pasted.replace(/\r\n?/g,'\n').replace(/\\n/g,'\n');
    if(typeof betInput.setRangeText==='function')betInput.setRangeText(clean,start,end,'end');
    else betInput.value=betInput.value.slice(0,start)+clean+betInput.value.slice(end);
    const EventCtor=betInput.ownerDocument.defaultView.Event;
@@ -88,7 +88,7 @@ function init(){
       if(item.types?.includes('text/plain'))parts.push(await (await item.getType('text/plain')).text());
      }
     }
-    let pasted=parts.filter(Boolean).join('\\n');
+    let pasted=parts.filter(Boolean).join('\n');
     if(!pasted&&navigator.clipboard?.readText)pasted=await navigator.clipboard.readText();
     if(!pasted){pasteStatus.textContent='Clipboard không có văn bản. Hãy chép lại tin trong Telegram.';return;}
     insertClipboardText(pasted);

@@ -95,6 +95,10 @@ button{border:0;border-radius:10px;padding:11px 14px;font-weight:800;cursor:poin
 .legacy-region-title{text-align:center;font-family:Georgia,serif;font-size:30px;font-weight:700;padding:12px 8px;border-bottom:1px solid #d66;color:#222}
 .legacy-summary{text-align:center;padding:12px 8px;border-bottom:1px solid #d66;font-size:21px;line-height:1.45;color:#344bb4;font-weight:600}
 .legacy-summary b{font-weight:800}
+.top10-summary-metrics{display:grid;grid-template-columns:1fr;gap:0;padding:0 10px 8px;border-bottom:1px solid #dbe3ed;color:#475569;font-size:13px;line-height:1.35}
+.top10-summary-metrics>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 1px;border-bottom:1px solid #eef2f7}
+.top10-summary-metrics>div:last-child{border-bottom:0}
+.top10-summary-metrics b{font-size:15px;text-align:right;white-space:nowrap}
 .legacy-blue{color:#344bb4}.legacy-green{color:#27855f}.legacy-red{color:#d72626}
 .legacy-station-title{background:#e5f47b;border-top:2px solid #d33;border-bottom:1px solid #777;text-align:center;font-size:26px;font-weight:800;padding:7px 4px;color:#111}
 .legacy-table-wrap{overflow-x:auto}
@@ -7431,13 +7435,6 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
     const regionClass=r==='N'?'region-panel-n':r==='T'?'region-panel-t':'region-panel-b';
 
     const regionPanelHtml=`<section class="legacy-calc-region region-detail-panel ${regionClass}" data-region-panel="${r}" hidden>
-      <div class="legacy-region-title">${regionName[r]} <span class="tt-customer-name" ${ttShowNames?'':'hidden'}>— ${ttCustomerName}</span></div>
-      <div class="legacy-summary">
-        <div>Tiền Xác: <b>${money(gross[r])}</b></div>
-        <div>Tiền trúng: <b class="${by[r].win?'legacy-red':'legacy-blue'}">${money(by[r].win)}</b></div>
-        <div>Tổng Tiền ${thu<0?'Bù':'Thu'} : <b class="${thu<0?'legacy-red':'legacy-green'}">${money(thu)}</b></div>
-      </div>
-
       ${order.filter(k=>k.startsWith(r+'|')).map(key=>{
         const station=key.split('|').slice(1).join('|');
         const ds=rd.filter(d=>String(d.row.station||'Đài')===station);
@@ -7473,6 +7470,11 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
     ${['N','T','B'].map(r=>`<div class="top10-summary-region" data-summary-region="${r}" style="display:${r==='N'?'block':'none'}">
       <div class="top10-summary-heading" style="margin:14px 0 8px;padding:9px 10px 7px;border-top:1px solid #dbe3ed;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#475569;font-size:13px;font-weight:800;letter-spacing:.25px"><span>TỔNG HỢP THEO LOẠI</span><span class="tt-customer-name" ${ttShowNames?'':'hidden'} style="font-size:12px;font-weight:600;letter-spacing:0">— ${ttCustomerName}</span></div>
       <div data-pro-report="summary" data-pro-region="${r}">${ttProPlaceholder()}</div>
+      <div class="top10-summary-metrics">
+        <div><span>Tiền xác</span><b>${money(gross[r])}</b></div>
+        <div><span>Tiền trúng</span><b class="${by[r].win?'legacy-red':'legacy-blue'}">${money(by[r].win)}</b></div>
+        <div><span>Tổng tiền ${thuBy[r]<0?'bù':'thu'}</span><b class="${thuBy[r]<0?'legacy-red':'legacy-green'}">${money(thuBy[r])}</b></div>
+      </div>
     </div>`).join('')}
   </details>`;
 

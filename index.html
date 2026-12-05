@@ -16104,6 +16104,8 @@ body:not([data-admin="true"]) #syntaxGuideEntry #appEditionBadge{display:none!im
    layer.scrollTop=box.scrollTop;layer.scrollLeft=box.scrollLeft;
   }
   box.addEventListener('input',render);
+  box.addEventListener('paste',()=>setTimeout(render,0));
+  box.addEventListener('compositionend',render);
   box.addEventListener('scroll',render,{passive:true});
   box.addEventListener('change',render);
   window.addEventListener('resize',render);

@@ -8549,7 +8549,7 @@ function applyClipboardTextAt(text,start,end,showStatus){
   __phoiPasting=true;clearTimeout(__phoiInputTimer);
   ta.dispatchEvent(new Event('input',{bubbles:true}));
   if(showStatus)setStatus('✓ Đã dán '+value.split('\n').length+' dòng ('+value.length+' ký tự). Kiểm tra đủ tin trước khi bấm OK.','ok');
-  clearTimeout(window.__cuncunPasteFinishTimer);
+  clearTimeout(__phoiInputTimer);clearTimeout(window.__cuncunPasteFinishTimer);
   window.__cuncunPasteFinishTimer=setTimeout(function(){
     __phoiPasting=false;clearBetsHighlights();autoReadPhoi();
   },1200);

@@ -8536,6 +8536,7 @@ function applyPhoiMax3PerLine(){
   }
 }
  // ===== DÁN CLIPBOARD DÙNG CHUNG CHO MENU iPHONE VÀ NÚT DÁN NHIỀU TIN =====
+// Cả hai đường dán đều chèn tại cùng vùng chọn/con trỏ và dùng cùng bước xử lý sau dán.
 function normalizeClipboardText(value){return String(value||'').replace(/\r\n?/g,'\n');}
 function applyClipboardTextAt(text,start,end,showStatus){
   const ta=$('bets');if(!ta)return;

@@ -8535,44 +8535,47 @@ function applyPhoiMax3PerLine(){
     try{ta.setSelectionRange(after.length,after.length)}catch(e){}
   }
 }
- // ===== PASTE NHIỀU TIN TELEGRAM - BẢN 1507 FIX =====
-// Không chặn thao tác Dán gốc của iPhone/Safari/Telegram.
-// Trình duyệt tự chèn TOÀN BỘ clipboard; sau khi dán xong mới đọc phôi một lần.
-$('bets').addEventListener('paste', function(){
-  const ta=$('bets');
-  const before=ta.value||'';
+ // ===== DÁN CLIPBOARD DÙNG CHUNG CHO MENU iPHONE VÀ NÚT DÁN NHIỀU TIN =====
+function normalizeClipboardText(value){return String(value||'').replace(/\r\n?/g,'\n');}
+function applyClipboardTextAt(text,start,end,showStatus){
+  const ta=$('bets');if(!ta)return;
+  const value=normalizeClipboardText(text),before=ta.value||'';
+  const from=Math.max(0,Math.min(Number(start)||0,before.length));
+  const to=Math.max(from,Math.min(Number(end)||from,before.length));
+  const next=before.slice(0,from)+value+before.slice(to);
+  ta.value=next;ta.focus();
+  const caret=from+value.length;
+  try{ta.setSelectionRange(caret,caret)}catch(_){}
+  __phoiPasting=true;clearTimeout(__phoiInputTimer);
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+  if(showStatus)setStatus('✓ Đã dán '+value.split('\n').length+' dòng ('+value.length+' ký tự). Kiểm tra đủ tin trước khi bấm OK.','ok');
+  clearTimeout(window.__cuncunPasteFinishTimer);
+  window.__cuncunPasteFinishTimer=setTimeout(function(){
+    __phoiPasting=false;clearBetsHighlights();autoReadPhoi();
+  },1200);
+}
+$('bets').addEventListener('paste',function(){
+  const ta=$('bets'),before=ta.value||'';
   const start=ta.selectionStart==null?before.length:ta.selectionStart;
   const end=ta.selectionEnd==null?start:ta.selectionEnd;
   let fullClipboard=null;
-  // Call Clipboard API during the native paste gesture. On iPhone, Safari's
-  // native Paste can insert only one selected Telegram item while readText()
-  // returns the complete multi-message clipboard used by the app's paste button.
   try{if(navigator.clipboard&&navigator.clipboard.readText)fullClipboard=navigator.clipboard.readText().catch(()=>null);}catch(_){}
-  __phoiPasting=true;
-  clearTimeout(__phoiInputTimer);
-  if(fullClipboard){
-    fullClipboard.then(function(full){
-      full=String(full||'').replace(/\r\n?/g,'\n');
-      if(!full)return;
-      setTimeout(function(){
-        const prefix=before.slice(0,start),suffix=before.slice(end),current=ta.value||'';
-        if(!current.startsWith(prefix)||!current.endsWith(suffix))return;
-        const inserted=current.slice(prefix.length,current.length-suffix.length||undefined);
-        if(full.length<=inserted.length||!full.includes(inserted.trim()))return;
-        const next=prefix+full+suffix;
-        ta.value=next;
-        const caret=prefix.length+full.length;
-        try{ta.setSelectionRange(caret,caret)}catch(_){}
-        ta.dispatchEvent(new Event('input',{bubbles:true}));
-      },80);
-    }).catch(()=>{});
-  }
-  setTimeout(function(){
-    __phoiPasting=false;
-    clearBetsHighlights();
-    autoReadPhoi();
-  }, 1200);
-}, true);
+  __phoiPasting=true;clearTimeout(__phoiInputTimer);
+  clearTimeout(window.__cuncunPasteFinishTimer);
+  if(fullClipboard)fullClipboard.then(function(full){
+    full=normalizeClipboardText(full);if(!full)return;
+    setTimeout(function(){
+      const prefix=before.slice(0,start),suffix=before.slice(end),current=ta.value||'';
+      if(!current.startsWith(prefix)||!current.endsWith(suffix))return;
+      const inserted=current.slice(prefix.length,current.length-suffix.length||undefined);
+      if(full.length<=inserted.length||(inserted&&!full.includes(inserted.trim())))return;
+      applyClipboardTextAt(full,start,start+inserted.length,false);
+    },80);
+  }).catch(()=>{});
+  window.__cuncunPasteFinishTimer=setTimeout(function(){
+    __phoiPasting=false;clearBetsHighlights();autoReadPhoi();
+  },1200);
+},true);
 
 $('bets').addEventListener('beforeinput',function(e){
   if(e && (e.inputType==='insertFromPaste' || e.inputType==='insertFromDrop')){
@@ -8607,19 +8610,11 @@ $('bets').addEventListener('input',function(e){
 $('pasteAll').onclick=async function(){
   const ta=$('bets');
   let txt='';
-  try{
-    if(navigator.clipboard && navigator.clipboard.readText) txt=await navigator.clipboard.readText();
-  }catch(e){}
-  if(!txt){
-    alert('iPhone chưa cho phép đọc Clipboard. Hãy nhấn giữ trong ô phơi → Dán, hoặc cấp quyền Clipboard cho trang.');
-    ta.focus();
-    return;
-  }
-  // DÁN TOÀN BỘ: lọc tên/ngày/giờ Telegram, giữ nguyên nội dung cược; parser chuẩn hóa khi tính.
-  ta.value=String(txt||'').replace(/\r\n?/g,'\n');  ta.focus();
-  ta.setSelectionRange(ta.value.length,ta.value.length);
-  autoReadPhoi();
-  setStatus(`✓ Đã dán nguyên văn ${ta.value.split('\n').length} dòng (${ta.value.length} ký tự) từ Clipboard. Kiểm tra đủ tin trước khi bấm OK.`,'ok');
+  try{if(navigator.clipboard&&navigator.clipboard.readText)txt=await navigator.clipboard.readText();}catch(_){}
+  if(!txt){alert('iPhone chưa cho phép đọc Clipboard. Hãy nhấn giữ trong ô phơi → Dán, hoặc cấp quyền Clipboard cho trang.');ta.focus();return;}
+  const start=ta.selectionStart==null?(ta.value||'').length:ta.selectionStart;
+  const end=ta.selectionEnd==null?start:ta.selectionEnd;
+  applyClipboardTextAt(txt,start,end,true);
 };
 $('clearBets').onclick=function(){ $('bets').value=''; clearBetsHighlights(); autoReadPhoi(); $('bets').focus(); };
 

@@ -3505,6 +3505,40 @@ function stationToken(t, dateValue){
   khkt:['T','Khánh Hòa','Kon Tum'],
   khktum:['T','Khánh Hòa','Kon Tum']
  };
+ // Nhận dạng nhóm đài 3-4 tỉnh theo các cách viết liền thường dùng.
+ const lockedTripleAliases={
+  tplanbp:['TP.HCM','Long An','Bình Phước'],
+  tphlanbphuoc:['TP.HCM','Long An','Bình Phước'],
+  tpholanganbphuoc:['TP.HCM','Long An','Bình Phước'],
+  tphlonganbphuoc:['TP.HCM','Long An','Bình Phước'],
+  thanhpholonganbinhphuoc:['TP.HCM','Long An','Bình Phước'],
+  tplahg:['TP.HCM','Long An','Hậu Giang'],
+  tpholanhgiang:['TP.HCM','Long An','Hậu Giang'],
+  longanbphuochgiang:['Long An','Bình Phước','Hậu Giang'],
+  lanbphg:['Long An','Bình Phước','Hậu Giang'],
+  labphg:['Long An','Bình Phước','Hậu Giang'],
+  longanbinhphuochaugiang:['Long An','Bình Phước','Hậu Giang']
+ };
+ const lockedFourAliases={
+  tplanbphg:['TP.HCM','Long An','Bình Phước','Hậu Giang'],
+  tphlanbphg:['TP.HCM','Long An','Bình Phước','Hậu Giang'],
+  tpholanbphg:['TP.HCM','Long An','Bình Phước','Hậu Giang'],
+  tpholonganbphg:['TP.HCM','Long An','Bình Phước','Hậu Giang'],
+  tplanbphuochgiang:['TP.HCM','Long An','Bình Phước','Hậu Giang'],
+  tphlanbphuochgiang:['TP.HCM','Long An','Bình Phước','Hậu Giang'],
+  tpholanganbphuochgiang:['TP.HCM','Long An','Bình Phước','Hậu Giang'],
+  tphlonganbphuochgiang:['TP.HCM','Long An','Bình Phước','Hậu Giang'],
+  tphcmlonganbinhphuochaugiang:['TP.HCM','Long An','Bình Phước','Hậu Giang'],
+  thanhpholonganbinhphuochaugiang:['TP.HCM','Long An','Bình Phước','Hậu Giang']
+ };
+ if(Object.prototype.hasOwnProperty.call(lockedFourAliases,t)){
+  const stations=lockedFourAliases[t];
+  return {region:'N',stations:4,label:'4 Đài MN',fixedStations:stations};
+ }
+ if(Object.prototype.hasOwnProperty.call(lockedTripleAliases,t)){
+  const stations=lockedTripleAliases[t];
+  return {region:'N',stations:3,label:'3 Đài MN',fixedStations:stations};
+ }
  if(Object.prototype.hasOwnProperty.call(lockedPairAliases,t)){
   const [region,a,b]=lockedPairAliases[t];
   return {region,stations:2,label:a+' + '+b,crossProvinces:[a,b],fixedStations:[a,b],cross2:true};
@@ -3534,6 +3568,29 @@ function stationToken(t, dateValue){
    'Khánh Hòa':['khanhhoa','khoa','kh'], 'Kon Tum':['kontum','ktum','kt'],
    'Thừa Thiên Huế':['thuathienhue','tthue','hue','tth']
  };
+ // Mã một đài phải được ưu tiên trước khi tách chuỗi viết liền.
+ function exactStationAlias(token,map,region){
+   for(const [name,values] of Object.entries(map)){
+     if(values.includes(token))return {region,stations:1,label:name};
+   }
+   return null;
+ }
+ const exactStationN=exactStationAlias(t,pairAliasesN,'N'); if(exactStationN) return exactStationN;
+ const exactStationT=exactStationAlias(t,pairAliasesT,'T'); if(exactStationT) return exactStationT;
+ function autoJoinedStationGroup(token,map,region){
+   const clean=String(token||'').replace(/[^a-z0-9]/g,'');
+   const aliases=[];
+   for(const [name,values] of Object.entries(map)) for(const alias of values) aliases.push([alias,name]);
+   aliases.sort((a,b)=>b[0].length-a[0].length);
+   const stations=[]; let offset=0;
+   while(offset<clean.length){
+     const found=aliases.find(([alias])=>clean.startsWith(alias,offset));
+     if(!found)return null;
+     stations.push(found[1]); offset+=found[0].length;
+   }
+   if(stations.length<3 || stations.length>4 || new Set(stations).size!==stations.length)return null;
+   return {region,stations:stations.length,label:stations.length+' Đài '+(region==='N'?'MN':'MT'),fixedStations:stations};
+ }
  function autoJoinedPair(token,map,region){
    const clean=String(token||'').replace(/[^a-z0-9]/g,'');
    const all=[]; for(const [name,als] of Object.entries(map)) for(const a of als) all.push([a,name]);
@@ -3549,6 +3606,8 @@ function stationToken(t, dateValue){
  }
  const autoPairN=autoJoinedPair(t,pairAliasesN,'N'); if(autoPairN) return autoPairN;
  const autoPairT=autoJoinedPair(t,pairAliasesT,'T'); if(autoPairT) return autoPairT;
+ const autoGroupN=autoJoinedStationGroup(t,pairAliasesN,'N'); if(autoGroupN) return autoGroupN;
+ const autoGroupT=autoJoinedStationGroup(t,pairAliasesT,'T'); if(autoGroupT) return autoGroupT;
  // Viết tắt ĐÁ XUYÊN 2 ĐÀI: mỗi tên là một cặp đài cố định.
  // 3dmn khi đi với DA sẽ tự bung thành 3 cặp: TP.HCM-Long An, TP.HCM-Bình Phước, Long An-Bình Phước.
  const crossPairs={
@@ -4902,7 +4961,13 @@ function parseBets(){
   })();
   // Nhận dạng tên đài dù người gửi viết liền hay có dấu chấm/khoảng trắng:
   // Hn7196da5,5 -> HN + 7196da5,5; Vl.88... -> VL + 88...; Bd.815... -> BD + 815...
-  let tok=s.split(/\s+/)[0], q=stationToken(tok,stationDateForLine);
+  let tok=s.split(/\s+/)[0], q=null;
+  // Nhận dạng cả tiêu đề đài viết nhiều từ, có dấu hoặc viết tắt liền nhau.
+  if(!/\d/.test(s)){
+    const wholeHeader=stationToken(s,stationDateForLine);
+    if(wholeHeader){q=wholeHeader;tok=s;}
+  }
+  if(!q)q=stationToken(tok,stationDateForLine);
   // Accept a region header attached to its wagers with a comma/semicolon:
   // "2dmn,33,38da1.b2n,dd10n." -> header 2dmn + wagers on the same source line.
   if(!q){

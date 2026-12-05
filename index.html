@@ -1717,41 +1717,90 @@ async function ttLoadProReports(rows,totals){
       }).join('');
     };
     const renderHeader='<div class="top10-rank-head"><span>#</span><span>Số</span><span>Cược</span><span>%</span></div>';
-    el.innerHTML=['N','T','B'].map(r=>{
-      const sorted=(data.top10||[]).filter(x=>x.region===r).slice();
-      const stats=(data.summary||[]).filter(x=>x.region===r);
+    const stationLabels=[...new Set(rows.map(x=>String(x.station||'').trim()).filter(Boolean))]
+      .sort((a,b)=>stationDisplayName(a).localeCompare(stationDisplayName(b),'vi'));
+    const typeOrder=(a,b)=>{
+      const ai=order.indexOf(a.type),bi=order.indexOf(b.type);
+      return (ai<0?99:ai)-(bi<0?99:bi)||String(a.type).localeCompare(String(b.type),'vi');
+    };
+    const renderReport=(panel,reportData,preferredType)=>{
+      const r=panel.dataset.topContent;
+      const sorted=(reportData.top10||[]).filter(x=>x.region===r).slice();
+      const stats=(reportData.summary||[]).filter(x=>x.region===r);
       const stakeFor=type=>Number(stats.find(x=>x.type===type)?.gross)||0;
-      const typeOrder=(a,b)=>{
-        const ai=order.indexOf(a.type),bi=order.indexOf(b.type);
-        return (ai<0?99:ai)-(bi<0?99:bi)||String(a.type).localeCompare(String(b.type),'vi');
-      };
       const options=sorted.slice().sort(typeOrder);
-      const defaultType=sorted.slice().sort((a,b)=>stakeFor(b.type)-stakeFor(a.type)||typeOrder(a,b))[0]?.type||'';
+      const defaultType=options.some(x=>x.type===preferredType)?preferredType:
+        (sorted.slice().sort((a,b)=>stakeFor(b.type)-stakeFor(a.type)||typeOrder(a,b))[0]?.type||'');
       const chosen=sorted.find(x=>x.type===defaultType);
       const total=stakeFor(defaultType);
-      return '<div class="top10-region-content" data-top-content="'+r+'" style="display:'+(r===selected?'block':'none')+'">'+
-        '<div class="top10-period">'+dateLabel+' · '+regionLabels[r]+'</div>'+
-        '<div class="top10-category-label">CHỌN LOẠI CƯỢC</div>'+
-        '<div class="top10-type-buttons">'+
-        options.map(x=>'<button type="button" class="top10-type-btn'+(x.type===defaultType?' active':'')+'" data-top-type="'+encodeURIComponent(x.type)+'">'+htmlEsc(x.type)+'</button>').join('')+
-        '</div>'+
-        '<div class="top10-type-total"><span>TỔNG CƯỢC LOẠI ĐANG CHỌN</span><b>'+money(total)+'</b></div>'+
-        '<div class="top10-list">'+renderHeader+rowsHtml(chosen?.items,total)+'</div></div>';
-    }).join('');
-    el.querySelectorAll('.top10-type-btn').forEach(btn=>btn.addEventListener('click',()=>{
-      const panel=btn.closest('.top10-region-content');
-      const type=decodeURIComponent(btn.dataset.topType||'');
-      panel.querySelectorAll('.top10-type-btn').forEach(x=>x.classList.toggle('active',x===btn));
-      const stat=(data.summary||[]).find(x=>x.region===panel.dataset.topContent&&x.type===type);
-      const total=Number(stat?.gross)||0;
+      const buttons=panel.querySelector('.top10-type-buttons');
+      if(buttons)buttons.innerHTML=options.map(x=>'<button type="button" class="top10-type-btn'+(x.type===defaultType?' active':'')+'" data-top-type="'+encodeURIComponent(x.type)+'">'+htmlEsc(x.type)+'</button>').join('');
       const totalNode=panel.querySelector('.top10-type-total b');
       if(totalNode)totalNode.textContent=money(total);
-      const report=(data.top10||[]).find(x=>x.region===panel.dataset.topContent&&x.type===type);
       const list=panel.querySelector('.top10-list');
-      if(list)list.innerHTML=renderHeader+rowsHtml(report?.items,total);
-    }));
+      if(list)list.innerHTML=renderHeader+rowsHtml(chosen?.items,total);
+      buttons?.querySelectorAll('.top10-type-btn').forEach(btn=>btn.addEventListener('click',()=>{
+        const type=decodeURIComponent(btn.dataset.topType||'');
+        buttons.querySelectorAll('.top10-type-btn').forEach(x=>x.classList.toggle('active',x===btn));
+        const selectedTotal=stakeFor(type);
+        if(totalNode)totalNode.textContent=money(selectedTotal);
+        const report=sorted.find(x=>x.type===type);
+        if(list)list.innerHTML=renderHeader+rowsHtml(report?.items,selectedTotal);
+      }));
+    };
+    el.innerHTML=['N','T','B'].map(r=>{
+      const stationsForRegion=[...new Set(rows.filter(x=>x.region===r).map(x=>String(x.station||'').trim()).filter(Boolean))]
+        .sort((a,b)=>stationDisplayName(a).localeCompare(stationDisplayName(b),'vi'));
+      const initialStation=stationsForRegion.length===1?stationsForRegion[0]:'';
+      const stationOptions='<option value="">Tất cả đài</option>'+stationsForRegion.map(station=>
+        '<option value="'+encodeURIComponent(station)+'" '+(station===initialStation?'selected':'')+'>'+htmlEsc(stationDisplayName(station))+'</option>'
+      ).join('');
+      return '<div class="top10-region-content" data-top-content="'+r+'" style="display:'+(r===selected?'block':'none')+'">'+
+        '<div class="top10-period">'+dateLabel+' · '+regionLabels[r]+'</div>'+
+        '<label class="top10-station-label">CHỌN ĐÀI<select class="top10-station-select" aria-label="Chọn đài Top 10">'+stationOptions+'</select></label>'+
+        '<div class="top10-category-label">CHỌN LOẠI CƯỢC</div>'+
+        '<div class="top10-type-buttons"></div>'+
+        '<div class="top10-type-total"><span>TỔNG CƯỢC LOẠI ĐANG CHỌN</span><b>0</b></div>'+
+        '<div class="top10-list"></div></div>';
+    }).join('');
+    el.querySelectorAll('.top10-region-content').forEach(panel=>{
+      const region=panel.dataset.topContent;
+      const select=panel.querySelector('.top10-station-select');
+      const initialStation=decodeURIComponent(select?.value||'');
+      const initialRows=initialStation?rows.filter(x=>x.region===region&&String(x.station||'').trim()===initialStation):rows;
+      const initialData=initialStation?null:data;
+      if(initialData)renderReport(panel,initialData,'');
+      else{
+        const panelRows=initialRows;
+        const {data:stationData,error:stationError}= {data:null,error:null};
+        // A single available station has the same ranking as its region total.
+        renderReport(panel,data,'');
+      }
+      if(!select)return;
+      select.addEventListener('change',async()=>{
+        const station=decodeURIComponent(select.value||'');
+        const preferred=panel.querySelector('.top10-type-btn.active')?.dataset.topType||'';
+        const type=preferred?decodeURIComponent(preferred):'';
+        const requestId=panel.__topStationRequest=(panel.__topStationRequest||0)+1;
+        const reportRows=rows.filter(x=>x.region===region&&(!station||String(x.station||'').trim()===station));
+        select.disabled=true;
+        panel.querySelector('.top10-list').innerHTML='<div class="top10-loading">Đang tải Top 10…</div>';
+        try{
+          const result=await sb.rpc('pro_calculation_report',{p_rows:reportRows});
+          if(requestId!==panel.__topStationRequest||!panel.isConnected)return;
+          if(result.error)throw result.error;
+          renderReport(panel,result.data||{summary:[],top10:[]},type);
+        }catch(e){
+          if(requestId===panel.__topStationRequest&&panel.isConnected){
+            const list=panel.querySelector('.top10-list');
+            if(list)list.innerHTML='<div class="top10-loading">Chưa tải được Top 10 của đài này. Hãy thử chọn lại.</div>';
+          }
+        }finally{
+          if(requestId===panel.__topStationRequest&&panel.isConnected)select.disabled=false;
+        }
+      });
+    });
 
-   }
   }
  }catch(e){
   if(epoch!==window.__ttReportEpoch)return;
@@ -7496,7 +7545,7 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
   /* Dò lại bằng nút OK có sẵn. */
   html+=totalDayHtml;
   $('out').innerHTML=html;
-  ttLoadProReports(visibleDetails.map(d=>({region:d.row.region,type:safeType(d.row.type),numbers:(d.row.numbers||[]).length?d.row.numbers:[String(d.row.station||'')],gross:Number(d.row.gross)||0,points:Number(d.row.points)||0,win:Number(d.payout)||0,thu:Number(rowThuMap.get(d))||0})),{N:thuBy.N,T:thuBy.T,B:thuBy.B});
+  ttLoadProReports(visibleDetails.map(d=>({region:d.row.region,station:String(d.row.station||''),type:safeType(d.row.type),numbers:(d.row.numbers||[]).length?d.row.numbers:[String(d.row.station||'')],gross:Number(d.row.gross)||0,points:Number(d.row.points)||0,win:Number(d.payout)||0,thu:Number(rowThuMap.get(d))||0})),{N:thuBy.N,T:thuBy.T,B:thuBy.B});
 
   // CHI TIẾT 3 MIỀN: luôn đóng khi vừa tính xong. Chỉ mở đúng miền người dùng bấm.
   let openRegion=null;
@@ -16305,6 +16354,20 @@ body.app-unlocked .total-card .old-balance-row{
 .region-picker-bottom .region-picker-title{font-size:18px!important;padding:9px 8px!important}
 .region-picker-bottom .region-picker-buttons{padding:9px!important}
 .region-picker-bottom .region-pick{min-height:42px!important;border-radius:10px!important;font-weight:800!important}
+</style>
+
+<style id="top10-station-filter-v1">
+#top10Bottom .top10-station-label{
+ display:flex!important;align-items:center!important;gap:9px!important;margin:6px 2px!important;
+ color:#64748b!important;font-size:10px!important;font-weight:900!important
+}
+#top10Bottom .top10-station-select{
+ flex:1 1 auto!important;min-width:0!important;height:36px!important;padding:4px 28px 4px 9px!important;
+ border:1px solid #cbd5e1!important;border-radius:9px!important;background:#fff!important;
+ color:#334155!important;font-size:13px!important;font-weight:800!important
+}
+#top10Bottom .top10-station-select:disabled{opacity:.65!important}
+#top10Bottom .top10-loading{padding:12px 8px!important;color:#64748b!important;text-align:center!important;font-size:12px!important}
 </style>
 </html>
 

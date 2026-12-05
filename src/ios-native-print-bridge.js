@@ -77,12 +77,12 @@
               if(item.types?.includes('text/plain'))parts.push(await (await item.getType('text/plain')).text());
             }
           }
-          let text=parts.filter(Boolean).join('\\n');
+          let text=parts.filter(Boolean).join('\n');
           if(!text&&clip?.readText)text=await clip.readText();
           if(!text){message.textContent='Clipboard không có văn bản. Hãy chép lại tin trong Telegram.';return;}
           const start=Number.isInteger(box.selectionStart)?box.selectionStart:box.value.length;
           const end=Number.isInteger(box.selectionEnd)?box.selectionEnd:box.value.length;
-          if(typeof box.setRangeText==='function')box.setRangeText(text.replace(/\\r\\n?/g,'\\n'),start,end,'end');
+          if(typeof box.setRangeText==='function')box.setRangeText(text.replace(/\r\n?/g,'\n').replace(/\\n/g,'\n'),start,end,'end');
           else box.value=box.value.slice(0,start)+text+box.value.slice(end);
           const EventCtor=doc.defaultView.Event;
           box.dispatchEvent(new EventCtor('input',{bubbles:true}));

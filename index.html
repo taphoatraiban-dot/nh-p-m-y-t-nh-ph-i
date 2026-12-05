@@ -4238,7 +4238,14 @@ function parseBets(){
   // legacy normalizers can both expand the same list.
   // 168.268xc6. -> 168xc6. + 268xc6.
   .replace(/^([ \t]*)((?:\d{3}\s*\.\s*)+\d{3})\s*xc\s*(\d+(?:[,.]\d+)?n?)\s*\.?[ \t]*$/gim,
-    (_m,indent,numbers,stake)=>numbers.split(/\s*\.\s*/).filter(Boolean).map(n=>indent+n+'xc'+stake+'.').join('\n'));
+    (_m,indent,numbers,stake)=>numbers.split(/\s*\.\s*/).filter(Boolean).map(n=>indent+n+'xc'+stake+'.').join('\n'))
+  // Repeated commas after a completed wager are separators, not a reason to lose
+  // the next number group (e.g. duoi10n,,79,73da1n,b3).
+  .replace(/((?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*\d+(?:,\d+)?n?)\s*,{2,}\s*(?=\d{2,}(?:[.,]\s*\d{2,})*\s*(?:b7ldao|b7lo|b7ld|baobay|bao7|bao8|b8l|bao2|bl2|xcdao|daoxc|xdao|bdao|xcduoi|xcdau|xduoi|xdau|duoi|dau|dd|xc|da|dv|b|x)\s*\d)/gi,'$1.\n')
+  // A comma-attached B stake applies to the preceding comma-separated DA group.
+  // 79,73da1n,b3 -> 79.73da1n.b3.
+  .replace(/(\d{2,4}(?:\s*,\s*\d{2,4})+)\s*da\s*(\d+(?:,\d+)?n?)\s*,\s*(b\s*\d+(?:,\d+)?n?)(?=\s*(?:[.;]|$))/gi,
+    (_m,numbers,da,b)=>numbers.replace(/\s*,\s*/g,'.')+'da'+da+'.'+b.replace(/\s+/g,'')+'.');
  const _shortDaErrors=[];
  _sourcePhoi.replace(/(^|[^a-z0-9])((?:\d{2,4}[,.]\s*)*\d{2,4})d(\d+(?:[,.]\d+)?n?)/gim,(_m,_prefix,numbers,stake,offset,whole)=>{
   const line=whole.slice(0,offset).split('\n').length;

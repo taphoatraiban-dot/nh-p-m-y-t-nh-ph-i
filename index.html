@@ -1937,7 +1937,7 @@ if(ADMIN_PORTAL){
   const webPmTest=$("webPmTestLogin");const webPmPanel=webPmTest&&webPmTest.parentElement&&webPmTest.parentElement.parentElement;if(webPmPanel)webPmPanel.hidden=true;
   const status=$("loginStatus");if(status)status.textContent="Đăng nhập bằng tài khoản Admin đã được cấp quyền.";
 }
-const setStatus=(t,cls="")=>{ const e=$("status"); if(!e)return; e.className="status "+cls; e.textContent=t; e.style.display=String(cls||"").split(/\\s+/).includes("err")?"block":"none"; };
+const setStatus=(t,cls="")=>{ const e=$("status"); if(!e)return; e.className="status "+cls; e.textContent=t; e.style.display=String(cls||"").split(/\s+/).includes("err")?"block":"none"; };
 const loginStatus=(t,cls="")=>{ $("loginStatus").className="status "+cls; $("loginStatus").textContent=t; };
 
 // Ghi nhớ Email trên thiết bị để lần sau không phải nhập lại.

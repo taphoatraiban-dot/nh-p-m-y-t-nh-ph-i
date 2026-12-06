@@ -1720,12 +1720,13 @@ async function cloudPinHash(){
 }
 async function cloudSavePin(pin){
   try{
-    const {data:{user}}=await sb.auth.getUser();
-    if(!user) return;
+    const {data:{user},error:userError}=await sb.auth.getUser();
+    if(userError||!user)return false;
     const meta={...(user.user_metadata||{})};
     meta[TS_CLOUD_PIN_META]=await tsSha256(pin);
-    await sb.auth.updateUser({data:meta});
-  }catch(e){ console.warn('Không đồng bộ được PIN:',e); }
+    const {error}=await sb.auth.updateUser({data:meta});
+    return !error;
+  }catch(e){console.warn('Không đồng bộ được PIN:',e);return false;}
 }
 async function cloudClearPin(){
   try{
@@ -2176,9 +2177,14 @@ $("unifiedLicenseTerm").onchange=()=>{const t=$("unifiedLicenseTerm").value;$("u
 $("phoneAdminRefresh").onclick=()=>phoneAdminLoad();
 $("phoneAdminFind").onclick=()=>phoneAdminLoad();
 function isPhoneLogin(v){return /^(0[35789][0-9]{8}|\\+84[35789][0-9]{8})$/.test(String(v).replace(/[\\s().-]/g,""));}
-async function phoneAuthCall(action,phone,password){
- const response=await fetch(SUPABASE_URL+"/functions/v1/phone-password-auth",{method:"POST",headers:{"content-type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({action,phone,password})});
- const result=await response.json();if(!response.ok)throw Error(result.error||"Lỗi xác thực số điện thoại.");return result;
+async function phoneAuthCall(action,phone,password,extra={}){
+ const response=await fetch(SUPABASE_URL+"/functions/v1/phone-password-auth",{method:"POST",headers:{"content-type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({action,phone,password,...extra})});
+ const result=await response.json();
+ if(!response.ok){
+  const messages={PIN_LOGIN_FAILED:"PIN không đúng hoặc tài khoản không còn được cấp quyền.",RATE_LIMITED:"Bạn đã nhập sai nhiều lần. Vui lòng thử lại sau 15 phút.",LICENSE_NOT_APPROVED:"Tài khoản chưa được Admin cấp quyền.",LICENSE_INACTIVE:"Bản quyền đã hết hạn. Hãy liên hệ Admin.",DEVICE_NOT_AUTHORIZED:"Thiết bị này chưa được Admin xác nhận. Hãy liên hệ Admin.",PIN_LOGIN_UNAVAILABLE:"Chưa khôi phục được phiên đăng nhập. Hãy thử lại hoặc liên hệ Admin."};
+  throw Error(messages[result.error]||result.error||"Lỗi xác thực số điện thoại.");
+ }
+ return result;
 }
 function registerCustomer(){
   loginStatus("Đăng ký mới đang tạm đóng. Khách mới vui lòng liên hệ Admin để được cấp tài khoản.","err");
@@ -2261,9 +2267,24 @@ async function unlockByFaceId(){
  }catch(e){$("pinStatus").className="status err";$(("pinStatus")).textContent=e.message||"Xác thực Face ID thất bại.";}
 }
 const PIN_PREFIX="ts_pin_v1:";
+const PHONE_USER_ID_PREFIX="cuncun_phone_uid_v1:";
+function phoneUserIdKey(identity){return PHONE_USER_ID_PREFIX+String(identity||"").trim().toLowerCase();}
+function findPinnedPhoneIdentity(){
+ const remembered=String(localStorage.getItem(LOGIN_EMAIL_KEY)||"").trim().toLowerCase();
+ const isPhoneIdentity=value=>/^phone-[0-9a-f]{64}@accounts\.invalid$/i.test(value||"");
+ if(isPhoneIdentity(remembered)&&getSavedPin(remembered))return remembered;
+ const matches=[];
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i)||"";
+  if(!key.startsWith(PIN_PREFIX))continue;
+  const identity=key.slice(PIN_PREFIX.length).trim().toLowerCase();
+  if(isPhoneIdentity(identity)&&getSavedPin(identity))matches.push(identity);
+ }
+ return [...new Set(matches)].length===1?[...new Set(matches)][0]:"";
+}
 function pinKey(email){return PIN_PREFIX+String(email||"").trim().toLowerCase();}
 function getSavedPin(email){const v=localStorage.getItem(pinKey(email));return /^\d{4}$/.test(v||"")?v:"";}
-function setSavedPin(email,pin){localStorage.setItem(pinKey(email),pin);cloudSavePin(pin);}
+function setSavedPin(email,pin,saveRemote=true){localStorage.setItem(pinKey(email),pin);if(saveRemote)void cloudSavePin(pin);}
 function showPinLock(email){
   document.body.classList.remove("access-blocked");
   if(ADMIN_PORTAL)document.body.classList.add("admin-pin-lock");
@@ -2328,7 +2349,8 @@ async function setupPinIfNeeded(email,allowAuthenticatedReset=false){
       if(pin2!==chosen){status.className="status err";status.textContent="Hai mã PIN chưa trùng nhau. Nhập lại hoặc quay lại chọn PIN.";confirmInput.value="";confirmInput.focus();return;}
       $("pinSetupNext").disabled=true;$("pinSetupFinish").disabled=true;
       try{
-        setSavedPin(email,chosen);
+        setSavedPin(email,chosen,false);
+        if(!await cloudSavePin(chosen))throw new Error("Chưa lưu được PIN an toàn lên máy chủ. Hãy kiểm tra mạng rồi xác nhận lại.");
         const {data:{session:pinSession}}=await sb.auth.getSession();
         const sessionIdentity=pinSession?.user?.email||pinSession?.user?.id||"";
         if(sessionIdentity&&sessionIdentity!==email)localStorage.setItem(pinKey(sessionIdentity),chosen);
@@ -2340,38 +2362,57 @@ async function setupPinIfNeeded(email,allowAuthenticatedReset=false){
 }
 let pinUnlockBusy=false;
 async function unlockByPin(){
-  if(pinUnlockBusy) return;
+  if(pinUnlockBusy)return;
   const email=$("pinEmail").value.trim().toLowerCase();
   const pin=$("pinInput").value.trim();
   if(!/^\d{4}$/.test(pin)){$("pinStatus").className="status err";$("pinStatus").textContent="PIN phải gồm đúng 4 số.";return;}
-  // Lock before the first await: keypad auto-submit and a button tap can overlap.
   pinUnlockBusy=true;
   const epoch=authBootEpoch;
-  $("pinStatus").className="status";$("pinStatus").textContent="Đang mở khóa…";
+  let hadSession=false;
+  $("pinStatus").className="status";$("pinStatus").textContent="Đang xác thực PIN…";
   try{
-    const localPin=getSavedPin(email);
-    const h=await cloudPinHash();
-    if(epoch!==authBootEpoch)return;
-    // Cloud PIN takes precedence so an admin reset invalidates a previously cached PIN.
-    let pinOk=h ? ((await tsSha256(pin))===h) : (localPin && pin===localPin);
-    if(epoch!==authBootEpoch)return;
-    if(h && localPin && (await tsSha256(localPin))!==h)localStorage.removeItem(pinKey(email));
-    if(pinOk && h)localStorage.setItem(pinKey(email),pin);
-    if(!pinOk){
-      $("pinStatus").className="status err";$("pinStatus").textContent="PIN không đúng.";pinMotion("error");
-      $("pinInput").value="";refreshPinDots();return;
+    const {data:{session:activeSession},error:sessionError}=await sb.auth.getSession();
+    if(sessionError)throw sessionError;
+    hadSession=!!activeSession;
+    if(!activeSession){
+      if(!/^phone-[0-9a-f]{64}@accounts\.invalid$/i.test(email))throw new Error("Phiên đăng nhập đã hết. Hãy liên hệ Admin để nhận link mới.");
+      const device=localStorage.getItem("device_lock_id")||"";
+      const knownUserId=localStorage.getItem(phoneUserIdKey(email))||"";
+      const result=await phoneAuthCall("pin_login",null,null,{identity:email,pin,device_id:device,user_id:knownUserId});
+      if(!result.session)throw new Error("Máy chủ chưa khôi phục được phiên đăng nhập.");
+      const {error:setError}=await sb.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
+      if(setError)throw setError;
+      if(result.user?.id)localStorage.setItem(phoneUserIdKey(email),result.user.id);
+      localStorage.setItem(LOGIN_EMAIL_KEY,email);
+      await cloudRestoreSettings();
+    }else{
+      const localPin=getSavedPin(email);
+      const h=await cloudPinHash();
+      if(epoch!==authBootEpoch)return;
+      const pinOk=h?((await tsSha256(pin))===h):(localPin&&pin===localPin);
+      if(epoch!==authBootEpoch)return;
+      if(h&&localPin&&(await tsSha256(localPin))!==h)localStorage.removeItem(pinKey(email));
+      if(pinOk&&h)localStorage.setItem(pinKey(email),pin);
+      if(!pinOk){
+        $("pinStatus").className="status err";$("pinStatus").textContent="PIN không đúng.";pinMotion("error");
+        $("pinInput").value="";refreshPinDots();return;
+      }
     }
-    // Both server checks must finish successfully before showing private data.
     await Promise.all([requirePortalAccess(),claimDevice()]);
-    if(epoch!==authBootEpoch) return;
+    if(epoch!==authBootEpoch)return;
     pinMotion("success");
     showApp();
     window.dispatchEvent(new Event("cuncun:pin-unlocked"));
   }catch(e){
-    if(epoch!==authBootEpoch) return;
-    // A failed sign-out request must not leave the PIN screen stuck forever.
-    try{await sb.auth.signOut();}catch(_signOutError){}
-    showFullLogin();loginStatus(e?.message||"Không mở khóa được. Vui lòng đăng nhập lại.","err");
+    if(epoch!==authBootEpoch)return;
+    if(!hadSession){
+      $("pinStatus").className="status err";
+      $("pinStatus").textContent=e?.message||"Không đăng nhập nhanh được. Hãy liên hệ Admin.";
+      $("pinInput").value="";refreshPinDots();pinMotion("error");
+    }else{
+      try{await sb.auth.signOut();}catch(_signOutError){}
+      showFullLogin();loginStatus(e?.message||"Không mở khóa được. Vui lòng đăng nhập lại.","err");
+    }
   }finally{pinUnlockBusy=false;}
 }
 $("pinUnlockBtn")?.addEventListener("click",unlockByPin); $("faceIdBtn")?.addEventListener("click",unlockByFaceId);
@@ -2422,19 +2463,41 @@ function boot(){
       const {data:{session}}=await sb.auth.getSession();
       if(epoch!==authBootEpoch)return;
       if(!session){
+        const remembered=localStorage.getItem(LOGIN_EMAIL_KEY)||"";
         if(ADMIN_PORTAL){
           showLogin();
-          const remembered=localStorage.getItem(LOGIN_EMAIL_KEY)||"";if(remembered&&$("email"))$("email").value=remembered;
+          if(remembered&&$("email"))$("email").value=remembered;
           loginStatus("Đăng nhập bằng tài khoản Admin đã được cấp quyền.");
-        }else showLogin();
+        }else{
+          const pinIdentity=findPinnedPhoneIdentity();
+          if(pinIdentity){
+            showPinLock(pinIdentity);
+            $("pinStatus").textContent="Nhập PIN 4 số để đăng nhập nhanh trên thiết bị này.";
+          }else showLogin();
+        }
         return;
       }
       const identity=session.user?.email||session.user?.id||localStorage.getItem(LOGIN_EMAIL_KEY)||"";
       if(!identity)throw new Error("Không xác định được tài khoản.");
+      localStorage.setItem(LOGIN_EMAIL_KEY,identity);
+      if(/^phone-[0-9a-f]{64}@accounts\.invalid$/i.test(identity)&&session.user?.id)localStorage.setItem(phoneUserIdKey(identity),session.user.id);
       await requirePortalAccess();
       if(epoch!==authBootEpoch)return;
       await claimDevice();
-      const hasPin=!!getSavedPin(identity)||!!(await cloudPinHash());
+      let localPin=getSavedPin(identity);
+      let remotePinHash=await cloudPinHash();
+      if(localPin&&!remotePinHash){
+        await cloudSavePin(localPin);
+        remotePinHash=await cloudPinHash();
+        if(!remotePinHash){
+          localStorage.removeItem(pinKey(identity));
+          localPin="";
+          await setupPinIfNeeded(identity,true);
+          localPin=getSavedPin(identity);
+          remotePinHash=await cloudPinHash();
+        }
+      }
+      const hasPin=!!localPin||!!remotePinHash;
       if(epoch!==authBootEpoch)return;
       if(hasPin){
         showPinLock(identity);

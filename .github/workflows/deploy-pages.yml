@@ -32,6 +32,11 @@ jobs:
       - name: Create a fresh entry URL for clients with cached index
         run: cp index.html cuncun-moi.html
 
+      - name: Create Admin entry URL
+        run: |
+          mkdir -p admin
+          cp index.html admin/index.html
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 

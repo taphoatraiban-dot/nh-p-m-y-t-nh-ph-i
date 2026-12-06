@@ -2795,14 +2795,14 @@ const DEFAULT_CUSTOMERS={
 const CUSTOMER_KEY="phoi_customers_v1";
 let customers=JSON.parse(localStorage.getItem(CUSTOMER_KEY)||"null")||DEFAULT_CUSTOMERS;
 let currentCustomer="X74";
-function saveCustomers(){if(window.__cuncunPhonePriceX74Only&&customers.X74)customers={X74:customers.X74};localStorage.setItem(CUSTOMER_KEY,JSON.stringify(customers));cloudSaveSettingsSoon();}
+function saveCustomers(){localStorage.setItem(CUSTOMER_KEY,JSON.stringify(customers));cloudSaveSettingsSoon();}
 function syncCustomerSelect(){if(typeof applyPhoneX74PriceMode==="function")applyPhoneX74PriceMode();const sel=$("customerSelect");sel.innerHTML=Object.keys(customers).map(n=>`<option>${n.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</option>`).join(""); if(customers[currentCustomer])sel.value=currentCustomer; loadCustomer();}
 function loadCustomer(){currentCustomer=$("customerSelect").value;const c=customers[currentCustomer];if(!c)return; ["xc","dd","da2","dathang","b2","b3","b4"].forEach(k=>$("p_"+k).value=c[k]);$("p_receive").value=c.receive;$("p_repay").value=c.repay;$("rateDisplay").value=`${currentCustomer} — nhận ${c.receive} / hồi ${c.repay}`;$("customerStatus").textContent=`Đang dùng bảng giá: ${currentCustomer}`;}
 function readCustomer(){return {xc:+$("p_xc").value||0,dd:+$("p_dd").value||0,da2:+$("p_da2").value||0,dathang:+$("p_dathang").value||0,b2:+$("p_b2").value||0,b3:+$("p_b3").value||0,b4:+$("p_b4").value||0,receive:+$("p_receive").value||0,repay:+$("p_repay").value||0};}
 $("customerSelect").onchange=loadCustomer;
 $("newCustomer").onclick=()=>{$("customerName").value="";$("customerName").focus();};
-$("saveCustomer").onclick=()=>{if(window.__cuncunPhonePriceX74Only){alert("Tài khoản khách mới chỉ được sử dụng bảng giá X74.");return;}let name=$("customerName").value.trim()||$("customerSelect").value;if(!name){alert("Nhập tên khách.");return;}customers[name]=readCustomer();currentCustomer=name;saveCustomers();syncCustomerSelect();$("customerSelect").value=name;loadCustomer();$("customerStatus").textContent=`Đã lưu bảng giá cho ${name}.`;};
-$("deleteCustomer").onclick=()=>{if(window.__cuncunPhonePriceX74Only){alert("Khách mới chỉ có bảng giá X74.");return;}let name=$("customerSelect").value;if(Object.keys(customers).length<=1){alert("Phải giữ ít nhất 1 bảng giá.");return;}if(confirm(`Xóa bảng giá ${name}?`)){delete customers[name];saveCustomers();currentCustomer=Object.keys(customers)[0];syncCustomerSelect();}};
+$("saveCustomer").onclick=()=>{let name=$("customerName").value.trim()||$("customerSelect").value;if(!name){alert("Nhập tên khách.");return;}customers[name]=readCustomer();currentCustomer=name;saveCustomers();syncCustomerSelect();$("customerSelect").value=name;loadCustomer();$("customerStatus").textContent=`Đã lưu bảng giá cho ${name}.`;};
+$("deleteCustomer").onclick=()=>{let name=$("customerSelect").value;if(Object.keys(customers).length<=1){alert("Phải giữ ít nhất 1 bảng giá.");return;}if(confirm(`Xóa bảng giá ${name}?`)){delete customers[name];saveCustomers();currentCustomer=Object.keys(customers)[0];syncCustomerSelect();}};
 
 function groups(r){return r==="B"?27:18}
 // Chuẩn hóa phôi khi COPY trực tiếp từ Telegram.
@@ -7318,52 +7318,30 @@ const V3_DEFAULT={
  X74:{xc:640,dd:74,da2:540,dathang:700,b2:74,b3:640,b4:5200,daMB:640,receive:.80,repay:1,c:{xc:630,dd:73,da2:540,dathang:730,b2:73,b3:630,b4:5300,daMB:630}}
 };
 let v3Customers=JSON.parse(localStorage.getItem(V3_CUSTOMER_KEY)||'null')||V3_DEFAULT; let lastCalc=null; let lastSummary=null;
-function v3Save(){if(window.__cuncunPhonePriceX74Only&&v3Customers.X74)v3Customers={X74:v3Customers.X74};localStorage.setItem(V3_CUSTOMER_KEY,JSON.stringify(v3Customers));cloudSaveSettingsSoon();}
-function applyPhoneX74PriceMode(){
-  if(!window.__cuncunPhonePriceX74Only)return false;
-  if(typeof DEFAULT_CUSTOMERS!=='undefined'&&typeof V3_DEFAULT!=='undefined'){
-    if(!customers?.X74)customers={X74:JSON.parse(JSON.stringify(DEFAULT_CUSTOMERS.X74))};
-    else customers={X74:customers.X74};
-    if(!v3Customers?.X74)v3Customers={X74:JSON.parse(JSON.stringify(V3_DEFAULT.X74))};
-    else v3Customers={X74:v3Customers.X74};
-    currentCustomer='X74';
-    try{localStorage.setItem(CUSTOMER_KEY,JSON.stringify(customers));localStorage.setItem(V3_CUSTOMER_KEY,JSON.stringify(v3Customers));}catch(_){}
-  }
-  const select=document.getElementById('customerSelect');
-  if(select){select.innerHTML='<option value="X74">X74</option>';select.value='X74';}
-  ['newCustomer','saveCustomer','deleteCustomer','multiPriceBtn','addPriceDrawer','drawerPriceList','tshPriceManage'].forEach(id=>{
-    const el=document.getElementById(id);if(el){el.hidden=true;el.style.setProperty('display','none','important');}
-  });
-  return true;
-}
+function v3Save(){localStorage.setItem(V3_CUSTOMER_KEY,JSON.stringify(v3Customers));cloudSaveSettingsSoon();}
+function applyPhoneX74PriceMode(){return false;}
 async function initializeNewPhoneCustomerPrices(){
   try{
-    window.__cuncunPhonePriceX74Only=false;
     const {data:{user},error}=await sb.auth.getUser();
     if(error||!user)return false;
     const identity=String(user.email||'').toLowerCase();
     const phoneAccount=user.app_metadata?.cuncun_auth_type==='phone_password'
       ||user.user_metadata?.auth_method==='phone_alias'
       ||(identity.startsWith('phone-')&&identity.endsWith('@accounts.invalid'));
-    if(!phoneAccount||ADMIN_PORTAL)return false;
-    const meta={...(user.user_metadata||{})};
-    let x74Only=meta.phone_customer_price_mode==='x74_only';
-    const cloud=meta[TS_CLOUD_SETTINGS_META];
-    const hasOwnPriceTables=!!(cloud&&typeof cloud==='object'
-      &&(typeof cloud.phoi_customers_v1==='string'||typeof cloud.phoi_customers_v3==='string'));
-    if(!x74Only&&hasOwnPriceTables)return false;
-    if(!x74Only){
-      customers={X74:JSON.parse(JSON.stringify(DEFAULT_CUSTOMERS.X74))};
-      v3Customers={X74:JSON.parse(JSON.stringify(V3_DEFAULT.X74))};
-      meta.phone_customer_price_mode='x74_only';
-      const {error:updateError}=await sb.auth.updateUser({data:meta});
-      if(updateError)throw updateError;
-    }
-    window.__cuncunPhonePriceX74Only=true;
-    applyPhoneX74PriceMode();
+    if(!phoneAccount||ADMIN_PORTAL||window.__cuncunIsAdmin===true)return false;
+    const cloud=user.user_metadata?.[TS_CLOUD_SETTINGS_META];
+    const hasSavedTables=key=>{
+      try{const value=JSON.parse(cloud?.[key]||'null');return !!value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length>0;}catch(_){return false;}
+    };
+    if(hasSavedTables('phoi_customers_v1')||hasSavedTables('phoi_customers_v3'))return false;
+    customers={X74:JSON.parse(JSON.stringify(DEFAULT_CUSTOMERS.X74))};
+    v3Customers={X74:JSON.parse(JSON.stringify(V3_DEFAULT.X74))};
+    currentCustomer='X74';
+    localStorage.setItem(CUSTOMER_KEY,JSON.stringify(customers));
+    localStorage.setItem(V3_CUSTOMER_KEY,JSON.stringify(v3Customers));
     await cloudSaveSettingsNow();
     return true;
-  }catch(e){console.warn('Không áp dụng được bảng giá X74 cho khách mới:',e);return false;}
+  }catch(e){console.warn('Không khởi tạo được bảng giá X74 cho khách mới:',e);return false;}
 }
 const NEW_ACCOUNT_PRICE_SETUP_KEY='ts_new_account_price_setup_v1';
 function markNewAccountPriceSetup(identity){
@@ -7425,8 +7403,8 @@ function renderCustomers(){
 }
 $('customerSelect').onchange=()=>{currentCustomer=$('customerSelect').value;fillCustomer();};
 $('newCustomer').onclick=()=>{$('customerName').value='';$('customerName').focus();};
-$('saveCustomer').onclick=()=>{if(window.__cuncunPhonePriceX74Only){alert('Tài khoản khách mới chỉ được sử dụng bảng giá X74.');return;}let n=$('customerName').value.trim()||$('customerSelect').value; if(!n)return alert('Nhập tên khách.'); const old=v3Customers[n]||{}; const c={...old,c:{...(old.c||{})}}; for(const k of ['xc','dd','da2','dathang','b2','b3','b4','daMB'])c[k]=+$('p_'+k).value||0; c.receive=+$('p_receive').value||0;c.repay=+$('p_repay').value||0;for(const k of ['xc','dd','da2','dathang','b2','b3','b4','daMB'])c.c[k]=+$('c_'+k).value||0; c.c.receive=+$('c_receive').value||0; c.c.repay=+$('c_repay').value||0; readAdjust(c); v3Customers[n]=c;currentCustomer=n;v3Save();renderCustomers();$('customerSelect').value=n;fillCustomer();$('customerStatus').textContent='Đã lưu khách '+n;};
-$('deleteCustomer').onclick=()=>{if(window.__cuncunPhonePriceX74Only){alert('Khách mới chỉ có bảng giá X74.');return;}const n=$('customerSelect').value;if(typeof confirmDeletePrice==='function')return confirmDeletePrice(n);if(Object.keys(v3Customers).length<=1)return alert('Phải giữ ít nhất 1 khách.');};
+$('saveCustomer').onclick=()=>{let n=$('customerName').value.trim()||$('customerSelect').value; if(!n)return alert('Nhập tên khách.'); const old=v3Customers[n]||{}; const c={...old,c:{...(old.c||{})}}; for(const k of ['xc','dd','da2','dathang','b2','b3','b4','daMB'])c[k]=+$('p_'+k).value||0; c.receive=+$('p_receive').value||0;c.repay=+$('p_repay').value||0;for(const k of ['xc','dd','da2','dathang','b2','b3','b4','daMB'])c.c[k]=+$('c_'+k).value||0; c.c.receive=+$('c_receive').value||0; c.c.repay=+$('c_repay').value||0; readAdjust(c); v3Customers[n]=c;currentCustomer=n;v3Save();renderCustomers();$('customerSelect').value=n;fillCustomer();$('customerStatus').textContent='Đã lưu khách '+n;};
+$('deleteCustomer').onclick=()=>{const n=$('customerSelect').value;if(typeof confirmDeletePrice==='function')return confirmDeletePrice(n);if(Object.keys(v3Customers).length<=1)return alert('Phải giữ ít nhất 1 khách.');};
 $('multiPriceBtn').onclick=()=>alert('Chọn khách rồi sửa các ô “Cò nhận cho khách”, sau đó bấm LƯU KHÁCH.');
 function buildDays(){const bar=$('daybar');bar.innerHTML='';const base=new Date();for(let i=0;i<7;i++){const d=new Date(base);d.setDate(base.getDate()-i);const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;const label=i===0?'Hôm nay':`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;const b=document.createElement('button');b.textContent=label;b.dataset.date=iso;b.onclick=()=>{ $('date').value=iso;$('date').dispatchEvent(new Event('change',{bubbles:true}));document.querySelectorAll('#daybar button').forEach(x=>x.classList.remove('active'));b.classList.add('active');};bar.appendChild(b);if($('date').value===iso){b.classList.add('active');}}}
 $('date').addEventListener('change',()=>{const chosen=$('date').value;lotteryResults={N:[],T:[],B:[]};window.__lotteryPartialDraws=[];window.__lotteryResultPending=true;if(typeof liveSoiStop==='function'&&liveSoiRunning)liveSoiStop('Đã đổi ngày, bấm OK để dò ngày mới.');document.querySelectorAll('#daybar button').forEach(b=>b.classList.toggle('active',b.dataset.date===$('date').value));setStatus('Đã chọn ngày '+$('date').value+'; bấm OK để dò kết quả đúng ngày.');});

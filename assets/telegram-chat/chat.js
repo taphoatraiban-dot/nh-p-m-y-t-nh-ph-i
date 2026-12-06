@@ -5,8 +5,8 @@ function init(){
  const allowed=()=>window.cuncunCanUseTelegram?.()===true&&document.body.classList.contains('app-unlocked');
  const anchor=document.getElementById('tgMemberInbox')||document.getElementById('tgForwardInbox');
  if(!anchor||document.getElementById('ottChat'))return;
- const panel=document.createElement('details');panel.id='ottChat';
- panel.innerHTML='<summary>💬 Telegram Chat</summary><p id="ottChatStatus" role="status">Mở khóa để xem hội thoại.</p><form id="ottChatGate"><div class="ott-chat-row"><input id="ottChatPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" aria-label="PIN Chat 4 số" placeholder="PIN Chat 4 số" required><input id="ottChatConfirm" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Xác nhận PIN Chat" placeholder="Nhập lại PIN mới" hidden><button id="ottChatUnlock" type="submit">Mở Chat</button></div></form><div id="ottChatUnlocked" hidden><div class="ott-chat-row"><select id="ottChatMode" aria-label="Loại hội thoại"><option value="all">Tất cả hội thoại</option><option value="group">Nhóm</option><option value="private">Cá nhân</option></select><button id="ottChatSound" type="button">Bật âm báo</button><button id="ottChatRefresh" type="button">Làm mới</button><button id="ottChatLock" type="button">Khóa Chat</button></div><div id="ottChatSearchWrap"><input id="ottChatSearch" type="search" placeholder="Tìm người hoặc nhóm…" aria-label="Tìm hội thoại"><div id="ottChatTabs" class="ott-chat-row"><button type="button" data-mode="private">Cá nhân</button><button type="button" data-mode="group">Nhóm</button><button type="button" data-mode="all">Tất cả</button></div></div><div id="ottChatBody"><nav id="ottChatConversations" aria-label="Danh sách hội thoại"></nav><div id="ottChatThread"><div class="ott-chat-row"><button id="ottChatBack" type="button">← Trở lại</button><strong id="ottChatHeading">Chọn hội thoại</strong></div><div class="ott-chat-row" id="ottChatDeleteTools"><button type="button" id="ottChatSelect">Chọn tin</button><button type="button" id="ottChatSelectAll">Chọn tất cả</button><button type="button" id="ottChatCopy">Sao chép (0)</button><button type="button" id="ottChatImport">Gộp vào ô nhập (0)</button><button type="button" id="ottChatDelete" hidden>Xóa tin đã chọn (0)</button><button type="button" id="ottChatCancel" hidden>Hủy chọn</button></div><div id="ottChatDeleteConfirm" role="dialog" aria-modal="true" aria-label="Xác nhận ẩn tin" hidden><p id="ottChatDeleteQuestion"></p><div class="ott-chat-row"><button type="button" id="ottChatConfirmDelete">Xóa khỏi CUNCUN</button><button type="button" id="ottChatKeep">Giữ lại</button></div></div><div id="ottChatMessages" aria-label="Tin nhắn"></div><form id="ottChatCompose"><textarea id="ottChatText" maxlength="4096" aria-label="Nội dung tin nhắn" placeholder="Nhập tin nhắn Telegram…" required></textarea><div class="ott-chat-row"><button id="ottChatSend" type="button">Gửi Telegram</button><small>Đưa tin vào nhập phơi để kiểm tra thủ công.</small></div></form></div></div></div>';
+ const panel=document.createElement('details');panel.id='ottChat';panel.hidden=window.cuncunCanUseTelegram?.()!==true;
+ panel.innerHTML='<summary>💬 Telegram Chat · ADMIN — ĐANG PHÁT TRIỂN</summary><p id="ottChatStatus" role="status">Bản thử nghiệm dành riêng cho Admin; đang phát triển.</p><form id="ottChatGate"><div class="ott-chat-row"><input id="ottChatPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" aria-label="PIN Chat 4 số" placeholder="PIN Chat 4 số" required><input id="ottChatConfirm" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Xác nhận PIN Chat" placeholder="Nhập lại PIN mới" hidden><button id="ottChatUnlock" type="submit">Mở Chat</button></div></form><div id="ottChatUnlocked" hidden><div class="ott-chat-row"><select id="ottChatMode" aria-label="Loại hội thoại"><option value="all">Tất cả hội thoại</option><option value="group">Nhóm</option><option value="private">Cá nhân</option></select><button id="ottChatSound" type="button">Bật âm báo</button><button id="ottChatRefresh" type="button">Làm mới</button><button id="ottChatLock" type="button">Khóa Chat</button></div><div id="ottChatSearchWrap"><input id="ottChatSearch" type="search" placeholder="Tìm người hoặc nhóm…" aria-label="Tìm hội thoại"><div id="ottChatTabs" class="ott-chat-row"><button type="button" data-mode="private">Cá nhân</button><button type="button" data-mode="group">Nhóm</button><button type="button" data-mode="all">Tất cả</button></div></div><div id="ottChatBody"><nav id="ottChatConversations" aria-label="Danh sách hội thoại"></nav><div id="ottChatThread"><div class="ott-chat-row"><button id="ottChatBack" type="button">← Trở lại</button><strong id="ottChatHeading">Chọn hội thoại</strong></div><div class="ott-chat-row" id="ottChatDeleteTools"><button type="button" id="ottChatSelect">Chọn tin</button><button type="button" id="ottChatSelectAll">Chọn tất cả</button><button type="button" id="ottChatCopy">Sao chép (0)</button><button type="button" id="ottChatImport">Gộp vào ô nhập (0)</button><button type="button" id="ottChatDelete" hidden>Xóa tin đã chọn (0)</button><button type="button" id="ottChatCancel" hidden>Hủy chọn</button></div><div id="ottChatDeleteConfirm" role="dialog" aria-modal="true" aria-label="Xác nhận ẩn tin" hidden><p id="ottChatDeleteQuestion"></p><div class="ott-chat-row"><button type="button" id="ottChatConfirmDelete">Xóa khỏi CUNCUN</button><button type="button" id="ottChatKeep">Giữ lại</button></div></div><div id="ottChatMessages" aria-label="Tin nhắn"></div><form id="ottChatCompose"><textarea id="ottChatText" maxlength="4096" aria-label="Nội dung tin nhắn" placeholder="Nhập tin nhắn Telegram…" required></textarea><div class="ott-chat-row"><button id="ottChatSend" type="button">Gửi Telegram</button><small>Đưa tin vào nhập phơi để kiểm tra thủ công.</small></div></form></div></div></div>';
  // Mirror the connected VPS Telegram account from the existing authenticated inbox.
  const connected=document.createElement('div');connected.id='ottChatConnectedAccount';
  connected.setAttribute('role','status');
@@ -15,7 +15,7 @@ function init(){
  panel.querySelector('summary').after(connected);
  let accountBusy=false;
  async function syncConnectedAccount(){
-  if(!allowed()){connected.textContent='🔒 Telegram chỉ dành cho PRO / ADMIN';return;}
+  if(!allowed()){connected.textContent='🔒 Telegram Chat chỉ dành cho Admin.';return;}
   const existing=(document.getElementById('tgConnectedAccount')?.textContent||'').trim();
   if(existing.includes('Telegram đã kết nối')){connected.textContent=existing;return;}
   if(accountBusy)return;
@@ -61,7 +61,7 @@ function init(){
  }
  const host=document.getElementById('appCard');
  if(host){
-  const launch=document.createElement('button');launch.id='ottChatOpen';launch.type='button';launch.textContent='💬 Telegram Chat';launch.setAttribute('aria-controls','ottChat');
+  const launch=document.createElement('button');launch.id='ottChatOpen';launch.type='button';launch.textContent='💬 Telegram Chat · Admin (đang phát triển)';launch.setAttribute('aria-controls','ottChat');
   document.addEventListener('click',e=>{
    if(e.target.closest?.('#drawerClose')){
     document.getElementById('appDrawer')?.classList.remove('open');
@@ -92,7 +92,7 @@ function init(){
  function markRead(id){if(id===null||!userId)return;const max=latestNotices.filter(m=>String(m.chat_id)===String(id)).reduce((n,m)=>Math.max(n,Number(m.message_id)||0),readCursor(id));readKeys.set(id,max);try{localStorage.setItem(readStoreKey(id),String(max));}catch{}}
  function unreadCount(id){const cursor=readCursor(id);return latestNotices.filter(m=>String(m.chat_id)===String(id)&&Number(m.message_id)>cursor&&m.sender_name!=='Đã gửi').length;}
  async function api(action,body={},proof=ticket){
-  if(!allowed())throw Object.assign(Error('Telegram chỉ dành cho PRO / ADMIN'),{status:403});
+  if(!allowed())throw Object.assign(Error('Telegram Chat chỉ dành cho Admin.'),{status:403});
   const {data:{session}}=await sb.auth.getSession();
   if(!session)throw Object.assign(Error('Cần đăng nhập phần mềm'),{status:401});
   if(userId&&session.user.id!==userId){lock(false);throw Error('Tài khoản đã thay đổi');}
@@ -295,7 +295,15 @@ function init(){
  panel.addEventListener('toggle',()=>{if(panel.open){if(ticket)load();else gate();}else lock();});
  sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(userId&&session?.user.id!==userId)){lock(false);userId='';}});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
- window.addEventListener('cuncun:edition-changed',()=>{if(!allowed()){lock(false);panel.open=false;connected.textContent='🔒 Telegram chỉ dành cho PRO / ADMIN';}else syncConnectedAccount();});
+ window.addEventListener('cuncun:edition-changed',()=>{if(!allowed()){lock(false);panel.open=false;connected.textContent='🔒 Telegram Chat chỉ dành cho Admin.';}else syncConnectedAccount();});
+ function syncAdminVisibility(){
+  const isAdmin=window.cuncunCanUseTelegram?.()===true;
+  panel.hidden=!isAdmin;
+  const launch=document.getElementById('ottChatOpen');if(launch)launch.hidden=!isAdmin;
+  if(!isAdmin){lock(false);panel.open=false;connected.textContent='🔒 Telegram Chat chỉ dành cho Admin.';}
+ }
+ syncAdminVisibility();
+ window.addEventListener('cuncun:admin-status-changed',syncAdminVisibility);
  window.addEventListener('cuncun:telegram-ready',()=>syncConnectedAccount());
  window.addEventListener('pagehide',()=>lock());setInterval(()=>{if(ticket&&Date.now()>=expires)lock();else load();},1000);
 }

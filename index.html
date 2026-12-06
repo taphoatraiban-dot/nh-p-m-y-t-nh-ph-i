@@ -16838,6 +16838,21 @@ body.app-unlocked .legacy-station-title{
 }
 </style>
 
+<style id="neutral-main-controls-hide-admin-version-20261206">
+/* Thống nhất chữ ở các nút thao tác và dòng hướng dẫn. */
+#betsCard button:not(#okAll),
+#tshPrintActionGrid button,
+#syntaxGuideEntry #syntaxGuideOpen{
+  color:#20252c!important
+}
+#betsCard #okAll{color:#fff!important}
+#ttEditorTools #ttSyntaxNote{color:#4b5563!important}
+/* Ẩn nhãn gói Admin và mã build V9 khỏi màn hình chính. */
+#syntaxGuideEntry #appEditionBadge,
+#syntaxGuideEntry #appBuildVersion{
+  display:none!important;visibility:hidden!important
+}
+</style>
 </html>
 
 <!-- Customer statistics mobile layout refresh -->

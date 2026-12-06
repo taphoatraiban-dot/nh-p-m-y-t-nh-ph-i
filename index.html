@@ -6,6 +6,8 @@
 <title>Xổ Số Thần Tài - cuncun.icu</title>
 <script>if(location.pathname==="/admin"||location.pathname==="/admin/"){document.documentElement.classList.add("admin-login-route");document.title="CUNCUN • Đăng nhập Admin";}</script>
 <style id="admin-login-route-style">
+html:not(.admin-login-route) #loginCard,html:not(.admin-login-route) #registerCard{display:none!important}
+html:not(.admin-login-route) body.access-blocked #accessBlockedCard{display:block!important}
 html:not(.admin-login-route) #showRegisterBtn,html:not(.admin-login-route) #registerCard,html:not(.admin-login-route) #loginWebPmCheck{display:none!important}
 html.admin-login-route #publicCover,html.admin-login-route #publicAuthTab,html.admin-login-route #registerCard,html.admin-login-route #pinCard{display:none!important}
 html.admin-login-route body:not(.app-unlocked) #loginCard{display:block!important}
@@ -1153,6 +1155,12 @@ window.openOttGuideImages=open;const original=get("syntaxGuideOpen");if(original
 <p class="muted">Lần đầu: Email phải được Admin cấp license trước. Khách tự đặt mật khẩu. Mỗi tài khoản chỉ dùng được 1 thiết bị.</p><div class="support-box">💬 HỖ TRỢ: <a href="https://t.me/MRkbiss" target="_blank" rel="noopener">Telegram @MRkbiss</a></div>
 </section>
 
+<section id="accessBlockedCard" class="card hidden" role="status" aria-live="polite">
+<h1>🔒 KHU VỰC DÀNH CHO KHÁCH ĐÃ ĐƯỢC CẤP QUYỀN</h1>
+<p id="accessBlockedMessage">Phiên đăng nhập chưa được xác thực trên thiết bị này. Vui lòng liên hệ Admin để được hỗ trợ truy cập.</p>
+<div class="support-box">💬 HỖ TRỢ ADMIN: <a href="https://t.me/MRkbiss" target="_blank" rel="noopener">Telegram @MRkbiss</a></div>
+</section>
+
 <section id="registerCard" class="card hidden">
 <h1>🆕 ĐĂNG KÝ LẦN ĐẦU</h1>
 <div class="grid">
@@ -2175,6 +2183,8 @@ function pinKey(email){return PIN_PREFIX+String(email||"").trim().toLowerCase();
 function getSavedPin(email){const v=localStorage.getItem(pinKey(email));return /^\d{4}$/.test(v||"")?v:"";}
 function setSavedPin(email,pin){localStorage.setItem(pinKey(email),pin);cloudSavePin(pin);}
 function showPinLock(email){
+  document.body.classList.remove("access-blocked");
+  $("accessBlockedCard")?.classList.add("hidden");
   // Fail closed: never leave the calculator visible behind the PIN screen.
   document.body.classList.remove('app-unlocked');
   document.getElementById('appCard')?.classList.add('hidden');
@@ -2192,6 +2202,7 @@ function showPinLock(email){
   setTimeout(()=>$("pinInput").focus(),50);
 }
 function showFullLogin(){
+  if(!ADMIN_PORTAL){showAccessBlocked("Phiên đăng nhập không còn hiệu lực. Vui lòng liên hệ Admin để khôi phục quyền truy cập.");return;}
   document.body.classList.remove('app-unlocked');
   document.getElementById('appCard')?.classList.add('hidden');
   stopIdleLogout();
@@ -2400,6 +2411,8 @@ window.addEventListener("pagehide",tshMarkAway);
 window.addEventListener("pageshow",tshReturnFromAway);
 
 function showApp(){
+  document.body.classList.remove("access-blocked");
+  $("accessBlockedCard")?.classList.add("hidden");
   // A successful password/PIN login is an explicit unlock. The away timer
   // must only lock an already-open app when it returns from the background.
   // Otherwise a stale away timestamp can immediately undo a valid login.
@@ -2412,7 +2425,23 @@ function showApp(){
   resetIdleClock();
   startIdleLogout();
 }
+function showAccessBlocked(message){
+  document.body.classList.remove("app-unlocked");
+  document.body.classList.add("access-blocked");
+  document.getElementById("appCard")?.classList.add("hidden");
+  stopIdleLogout();
+  if(typeof hidePublicCoverForAuth==="function") hidePublicCoverForAuth();
+  $("pinCard")?.classList.add("hidden");
+  $("loginCard")?.classList.add("hidden");
+  $("registerCard")?.classList.add("hidden");
+  const card=$("accessBlockedCard");
+  if(card)card.classList.remove("hidden");
+  if(message&&$("accessBlockedMessage"))$("accessBlockedMessage").textContent=message;
+}
 function showLogin(){
+  if(!ADMIN_PORTAL){showAccessBlocked();return;}
+  document.body.classList.remove("access-blocked");
+  $("accessBlockedCard")?.classList.add("hidden");
   window.CuncunRecentPhoiControl?.disable();
   document.body.classList.remove('app-unlocked');
   document.getElementById('appCard')?.classList.add('hidden');

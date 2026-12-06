@@ -4631,10 +4631,10 @@ function parseBets(){
   .replace(/(^|\n)[^\n]*,\s*\[[^\]\n]*\d{1,2}:\d{2}(?::\d{2})?[^\]\n]*\]\s*(?=\n|$)/g,'$1')
   // HN/MB shorthand: 466.686 BAO DAO 1,XC5; applies both wagers to each number.
   // Expand only this explicit station + two 3-digit numbers + Bao Dao + XC pattern.
-  .replace(/(^|\\n)([ \\t]*)(hn|mb)(?:[ \\t]*\\n[ \\t]*|[ \\t]+)((?:\\d{3}\\s*\\.\\s*)+\\d{3})\\s*bao\\s+(?:dao|đảo)\\s*(\\d+(?:[,.]\\d+)?)\\s*[,;]\\s*xc\\s*(\\d+(?:[,.]\\d+)?n?)\\s*[.;]?[ \\t]*(?=\\n|$)/gim,
+  .replace(/(^|\n)([ \t]*)(hn|mb)(?:[ \t]*\n[ \t]*|[ \t]+)((?:\d{3}\s*\.\s*)+\d{3})\s*bao\s+(?:dao|đảo)\s*(\d+(?:[,.]\d+)?)\s*[,;]\s*xc\s*(\d+(?:[,.]\d+)?n?)\s*[.;]?[ \t]*(?=\n|$)/gim,
     (_m,lead,indent,station,numbers,baoDaoPoints,xcPoints)=>{
-      const list=numbers.split(/\\s*\\.\\s*/).filter(Boolean);
-      return lead+indent+station.toLowerCase()+'\\n'+list.map(n=>n+'bdao'+baoDaoPoints+'.').concat(list.map(n=>n+'xc'+xcPoints+'.')).join('\\n');
+      const list=numbers.split(/\s*\.\s*/).filter(Boolean);
+      return lead+indent+station.toLowerCase()+'\n'+list.map(n=>n+'bdao'+baoDaoPoints+'.').concat(list.map(n=>n+'xc'+xcPoints+'.')).join('\n');
     })
   // Shared three-digit XC lists are expanded once here, before Telegram and
   // legacy normalizers can both expand the same list.

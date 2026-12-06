@@ -1428,7 +1428,7 @@ window.openOttGuideImages=open;const original=get("syntaxGuideOpen");if(original
   </div>
  </div>
  <div class="drawer-section support-menu"><h3>💬 HỖ TRỢ</h3><div class="drawer-body"><div class="support-box" style="margin:0">Telegram: <a href="https://t.me/MRkbiss" target="_blank" rel="noopener">@MRkbiss</a></div></div></div>
- <div class="drawer-section logout-menu"><div class="drawer-body"><button type="button" id="logoutBelowPhoi">🚪 ĐĂNG XUẤT</button></div></div>
+ <div class="drawer-section logout-menu"><div class="drawer-body"><button type="button" id="logoutBelowPhoi">🔒 KHÓA BẰNG PIN</button></div></div>
  <div class="drawer-tip">Vuốt thanh menu sang phải hoặc bấm × để đóng.</div>
 </aside>
 
@@ -2425,27 +2425,44 @@ function showLogin(){
 }
 
 async function doLogout(){
-  // Explicit logout is NOT the 90-second PIN lock: end the Supabase session.
+  // Keep the signed-in account and lock only the app behind its existing PIN.
   authBootEpoch++;
   stopIdleLogout();
-  showLogin();
   const buttons=[$("logoutBelowPhoi"),$("logoutBtn2")].filter(Boolean);
   buttons.forEach(button=>button.disabled=true);
   try{
-    const {error}=await sb.auth.signOut({scope:"local"});
+    const {data:{session},error}=await sb.auth.getSession();
     if(error)throw error;
-    // Clear remembered identity and credentials, but preserve app/customer data and PIN setup.
-    localStorage.removeItem(LOGIN_EMAIL_KEY);
-    if($("email"))$("email").value="";
+    if(!session){
+      showFullLogin();
+      loginStatus("Phiên đăng nhập đã hết. Hãy đăng nhập lại bằng tài khoản hiện tại.","err");
+      return;
+    }
+    const identity=session.user?.email||session.user?.id||localStorage.getItem(LOGIN_EMAIL_KEY)||"";
+    if(!identity)throw new Error("Không xác định được tài khoản đang đăng nhập.");
     if($("password"))$("password").value="";
     if($("pinInput"))$("pinInput").value="";
-    if($("pinEmail"))$("pinEmail").value="";
-    showFullLogin();
-    loginStatus("Đã đăng xuất hoàn toàn. Nhập lại tài khoản và mật khẩu để đăng nhập.","");
+    localStorage.removeItem(TSH_AWAY_KEY);
+    if(ADMIN_PORTAL){
+      showFullLogin();
+      loginStatus("Đã quay lại màn hình đăng nhập Admin. Phiên tài khoản vẫn được giữ.","");
+      return;
+    }
+    const hasPin=!!getSavedPin(identity)||!!(await cloudPinHash());
+    if(!hasPin){
+      showFullLogin();
+      loginStatus("Tài khoản chưa có PIN 4 số. Đăng nhập lại để thiết lập PIN.","err");
+      return;
+    }
+    showPinLock(identity);
+    $("pinStatus").className="status ok";
+    $("pinStatus").textContent="Ứng dụng đã khóa. Nhập PIN 4 số để tiếp tục.";
   }catch(error){
     showFullLogin();
-    loginStatus("Chưa thể xác nhận đăng xuất phiên. Kiểm tra kết nối rồi thử lại: "+(error?.message||"Lỗi không xác định"),"err");
-  }finally{buttons.forEach(button=>button.disabled=false);}
+    loginStatus("Không khóa được ứng dụng: "+(error?.message||"Lỗi không xác định"),"err");
+  }finally{
+    buttons.forEach(button=>button.disabled=false);
+  }
 }
 let cuncunLoginInFlight=null;
 function performLogin(){

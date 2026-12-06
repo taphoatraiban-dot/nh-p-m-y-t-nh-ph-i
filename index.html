@@ -1052,7 +1052,18 @@ body.app-unlocked .tt-customer-name[hidden]{display:none!important}
 <link rel="apple-touch-icon" href="/assets/telegram-chat/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style id="hide-login-extra-links">#loginCard #forgotPasswordBtn,#loginCard #loginWebPmCheck,#loginCard>.support-box{display:none!important}</style>
-</head>
+<style id="pin-setup-style">
+#pinSetupCard{overflow:hidden}
+#pinSetupViewport{overflow:hidden;width:100%}
+#pinSetupTrack{display:flex;width:200%;transition:transform .32s cubic-bezier(.2,.75,.25,1);will-change:transform}
+.pin-setup-step{box-sizing:border-box;flex:0 0 50%;width:50%;padding:4px}
+.pin-setup-step input{box-sizing:border-box;width:100%;padding:14px;font-size:22px;letter-spacing:.35em;text-align:center}
+.pin-setup-actions{display:flex;gap:10px;margin-top:12px}
+.pin-setup-actions button{flex:1}
+@media(prefers-reduced-motion:reduce){#pinSetupTrack{transition:none}}
+html.admin-login-route body.admin-pin-setup #pinSetupCard{display:block!important}
+html.admin-login-route body.admin-pin-setup #loginCard{display:none!important}
+</style></head>
 <body>
 <button id="cuncunTopReload" type="button" aria-label="Tải lại trang Cuncun" title="Tải lại trang" style="position:fixed;right:12px;top:calc(env(safe-area-inset-top, 0px) + 8px);z-index:290000;background:#2563eb;color:#fff;border:2px solid #fff;border-radius:24px;padding:9px 13px;font-size:14px;font-weight:800;box-shadow:0 2px 9px #0005;min-height:40px">↻ TẢI LẠI</button>
 <script>
@@ -1156,6 +1167,17 @@ window.openOttGuideImages=open;const original=get("syntaxGuideOpen");if(original
 <div id="webPmTestStatus" role="status" style="font-size:13px;margin-top:7px;white-space:pre-wrap"></div>
 </div>
 <p class="muted">Lần đầu: Email phải được Admin cấp license trước. Khách tự đặt mật khẩu. Mỗi tài khoản chỉ dùng được 1 thiết bị.</p><div class="support-box">💬 HỖ TRỢ: <a href="https://t.me/MRkbiss" target="_blank" rel="noopener">Telegram @MRkbiss</a></div>
+</section>
+
+<section id="pinSetupCard" class="card hidden" aria-labelledby="pinSetupTitle">
+<h1 id="pinSetupTitle">🔐 TẠO MÃ ĐĂNG NHẬP NHANH</h1>
+<div id="pinSetupIdentity" class="muted" style="margin:6px 0 12px"></div>
+<p class="muted">Tạo mã PIN 4 số riêng cho thiết bị này. Bạn sẽ nhập mã này để mở nhanh ở những lần sau.</p>
+<div id="pinSetupViewport"><div id="pinSetupTrack">
+ <div class="pin-setup-step"><label>Nhập PIN lần 1<input id="pinSetupFirst" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" aria-label="Nhập mã PIN 4 số lần thứ nhất"></label><div class="pin-setup-actions"><button type="button" class="green" id="pinSetupNext">TIẾP THEO</button></div></div>
+ <div class="pin-setup-step"><label>Nhập lại PIN để xác nhận<input id="pinSetupConfirm" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" aria-label="Nhập lại mã PIN 4 số để xác nhận"></label><div class="pin-setup-actions"><button type="button" class="soft" id="pinSetupBack">QUAY LẠI</button><button type="button" class="green" id="pinSetupFinish">XÁC NHẬN</button></div></div>
+</div></div>
+<div id="pinSetupStatus" class="status" aria-live="polite"></div>
 </section>
 
 <section id="accessBlockedCard" class="card hidden" role="status" aria-live="polite">
@@ -2057,7 +2079,8 @@ function phoneAdminRender(accounts){
   const revoke=document.createElement("button");revoke.type="button";revoke.className="soft";revoke.textContent="KHÓA";
   revoke.onclick=()=>phoneAdminChange(account,"revoke");
   if(account.status==="approved"){const linkBtn=document.createElement("button");linkBtn.type="button";linkBtn.className="soft";linkBtn.textContent="TẠO LINK ĐĂNG NHẬP";linkBtn.onclick=()=>phoneAdminIssueLink(account);actions.append(linkBtn);}
-  actions.append(approve,revoke);line.appendChild(actions);host.appendChild(line);
+  const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.textContent="XÓA ĐĂNG KÝ SĐT";remove.onclick=()=>phoneAdminRemoveRegistration(account);
+  actions.append(approve,revoke,remove);line.appendChild(actions);host.appendChild(line);
  });
 }
 async function phoneAdminLoad(onlyPending=false){
@@ -2100,6 +2123,7 @@ function phoneApprovedRender(){
   const btn=document.createElement("button");btn.type="button";btn.className="soft";btn.style.cssText="width:auto;padding:8px 12px;margin-top:8px";btn.textContent="GIA HẠN";
   btn.onclick=()=>{ $("unifiedLicenseAccount").value=account.phone_e164;$("phoneAdminSearch").value=account.phone_e164.replace(/[^0-9]/g,"");phoneAdminLoad();$("unifiedLicenseAccount").scrollIntoView({behavior:"smooth",block:"center"});};
   line.append(btn);
+  const removeBtn=document.createElement("button");removeBtn.type="button";removeBtn.className="danger";removeBtn.style.cssText="width:100%;margin-top:7px";removeBtn.textContent="XÓA SĐT ĐĂNG KÝ";removeBtn.onclick=()=>phoneAdminRemoveRegistration(account);line.append(removeBtn);
   const linkBtn=document.createElement("button");linkBtn.type="button";linkBtn.className="soft";linkBtn.style.cssText="width:100%;margin-top:7px";linkBtn.textContent="TẠO LINK ĐĂNG NHẬP";linkBtn.onclick=()=>phoneAdminIssueLink(account);line.append(linkBtn);
   host.append(line);
  });
@@ -2112,6 +2136,12 @@ async function phoneApprovedLoad(){
 }
 $("phoneApprovedRefresh").onclick=phoneApprovedLoad;
 $("phoneApprovedSearch").addEventListener("input",phoneApprovedRender);
+async function phoneAdminRemoveRegistration(account){
+ const confirmText="Xóa đăng ký SĐT "+account.phone_e164+"? Khách sẽ mất quyền đăng nhập. Dữ liệu phơi và lịch sử cũ được giữ lại.";
+ if(!confirm(confirmText))return;
+ try{await phoneAdminRequest("delete_registration",{user_id:account.user_id});phoneAdminMessage("Đã xóa đăng ký SĐT "+account.phone_e164+"; dữ liệu cũ được giữ lại.");await phoneAdminLoad();await phoneApprovedLoad();}
+ catch(e){phoneAdminMessage(e.message,true);}
+}
 async function phoneAdminChange(account,action){
  const term=$("phoneAdminTerm").value;
  const termLabel=term==="permanent"?"Vĩnh viễn":term;if(!confirm((action==="approve"?(account.status==="approved"?"Gia hạn ":"Cấp quyền "):"Khóa ")+account.phone_e164+(action==="approve"?" • "+termLabel:"")+"?"))return;
@@ -2246,6 +2276,7 @@ function showPinLock(email){
   if(!document.body.classList.contains("public-auth-open") && typeof showPublicCover==="function") showPublicCover();
   $("loginCard").classList.add("hidden");
   $("registerCard").classList.add("hidden");
+  $("pinSetupCard")?.classList.add("hidden");document.body.classList.remove("admin-pin-setup");
   $("pinCard").classList.remove("hidden");
   $("pinEmail").value=email||"";
   $("pinInput").value="";
@@ -2261,6 +2292,7 @@ function showFullLogin(){
   document.getElementById('appCard')?.classList.add('hidden');
   stopIdleLogout();
   if(typeof hidePublicCoverForAuth==="function") hidePublicCoverForAuth();
+  $("pinSetupCard")?.classList.add("hidden");document.body.classList.remove("admin-pin-setup");
   $("pinCard").classList.add("hidden");
   $("loginCard").classList.remove("hidden");
   $("registerCard").classList.add("hidden");
@@ -2268,21 +2300,43 @@ function showFullLogin(){
   $("password").focus();
 }
 async function setupPinIfNeeded(email,allowAuthenticatedReset=false){
-  if(!email || getSavedPin(email)) return;
-  // A password-authenticated phone user must be able to set a first device PIN.
-  // Existing email flows continue to honor an already configured cloud PIN.
-  if(!allowAuthenticatedReset && await cloudPinHash()) return;
-  const pin=prompt("Đặt mã PIN 4 số để lần sau mở phần mềm nhanh hơn:");
-  if(pin===null) return;
-  if(!/^\d{4}$/.test(pin)){alert("PIN phải đúng 4 số. Anh có thể đặt lại sau.");return;}
-  const pin2=prompt("Nhập lại PIN 4 số:");
-  if(pin!==pin2){alert("PIN không trùng nhau.");return;}
-  setSavedPin(email,pin);
-  // Also associate this PIN with the signed-in session identity used by boot().
-  const {data:{session:pinSession}}=await sb.auth.getSession();
-  const sessionIdentity=pinSession?.user?.email||pinSession?.user?.id||"";
-  if(sessionIdentity && sessionIdentity!==email)localStorage.setItem(pinKey(sessionIdentity),pin);
-  alert("Đã lưu PIN 4 số trên thiết bị này.");
+  if(!email || getSavedPin(email)) return true;
+  if(!allowAuthenticatedReset && await cloudPinHash()) return true;
+  const card=$("pinSetupCard"),track=$("pinSetupTrack"),first=$("pinSetupFirst"),confirmInput=$("pinSetupConfirm"),status=$("pinSetupStatus");
+  if(!card||!track||!first||!confirmInput||!status)throw Error("Không mở được bảng tạo PIN.");
+  $("pinCard").classList.add("hidden");$("loginCard").classList.add("hidden");$("registerCard").classList.add("hidden");
+  $("appCard")?.classList.add("hidden");$("accessBlockedCard")?.classList.add("hidden");
+  document.body.classList.remove("app-unlocked","admin-pin-lock");document.body.classList.add("admin-pin-setup");
+  stopIdleLogout();if(typeof hidePublicCoverForAuth==="function")hidePublicCoverForAuth();
+  $("pinSetupIdentity").textContent="Tài khoản: "+String(email).replace(/^phone-[a-f0-9]+@accounts\.invalid$/i,"khách hàng");
+  first.value="";confirmInput.value="";status.className="status";status.textContent="Chọn mã PIN riêng gồm đúng 4 số.";
+  track.style.transform="translateX(0)";
+  card.classList.remove("hidden");
+  setTimeout(()=>first.focus(),80);
+  return await new Promise(resolve=>{
+    let chosen="";
+    $("pinSetupNext").onclick=()=>{
+      const pin=first.value.trim();
+      if(!/^\d{4}$/.test(pin)){status.className="status err";status.textContent="PIN phải gồm đúng 4 số.";first.focus();return;}
+      chosen=pin;status.className="status";status.textContent="Nhập lại đúng mã PIN vừa chọn.";
+      track.style.transform="translateX(-50%)";setTimeout(()=>confirmInput.focus(),180);
+    };
+    $("pinSetupBack").onclick=()=>{track.style.transform="translateX(0)";confirmInput.value="";status.className="status";status.textContent="Chọn mã PIN riêng gồm đúng 4 số.";setTimeout(()=>first.focus(),180);};
+    $("pinSetupFinish").onclick=async()=>{
+      const pin2=confirmInput.value.trim();
+      if(!/^\d{4}$/.test(pin2)){status.className="status err";status.textContent="PIN xác nhận phải gồm đúng 4 số.";confirmInput.focus();return;}
+      if(pin2!==chosen){status.className="status err";status.textContent="Hai mã PIN chưa trùng nhau. Nhập lại hoặc quay lại chọn PIN.";confirmInput.value="";confirmInput.focus();return;}
+      $("pinSetupNext").disabled=true;$("pinSetupFinish").disabled=true;
+      try{
+        setSavedPin(email,chosen);
+        const {data:{session:pinSession}}=await sb.auth.getSession();
+        const sessionIdentity=pinSession?.user?.email||pinSession?.user?.id||"";
+        if(sessionIdentity&&sessionIdentity!==email)localStorage.setItem(pinKey(sessionIdentity),chosen);
+        status.className="status ok";status.textContent="Đã xác nhận PIN 4 số trên thiết bị này.";
+        setTimeout(()=>{card.classList.add("hidden");document.body.classList.remove("admin-pin-setup");resolve(true);},250);
+      }catch(e){$("pinSetupNext").disabled=false;$("pinSetupFinish").disabled=false;status.className="status err";status.textContent=e.message||"Chưa lưu được PIN. Hãy thử lại.";}
+    };
+  });
 }
 let pinUnlockBusy=false;
 async function unlockByPin(){
@@ -2493,6 +2547,7 @@ function showApp(){
   // Otherwise a stale away timestamp can immediately undo a valid login.
   localStorage.removeItem(TSH_AWAY_KEY);
   if(typeof hidePublicCoverForApp==="function") hidePublicCoverForApp();
+  $("pinSetupCard")?.classList.add("hidden");document.body.classList.remove("admin-pin-setup");
   $("pinCard")?.classList.add("hidden");
   $("loginCard").classList.add("hidden");
   $("registerCard").classList.add("hidden");

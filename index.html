@@ -6,6 +6,9 @@
 <title>Xổ Số Thần Tài - cuncun.icu</title>
 <script>if(location.pathname==="/admin"||location.pathname==="/admin/"){document.documentElement.classList.add("admin-login-route");document.title="CUNCUN • Đăng nhập Admin";}</script>
 <style id="admin-login-route-style">
+html.admin-login-route body.admin-pin-lock #pinCard{display:block!important}
+html.admin-login-route body.admin-pin-lock #loginCard{display:none!important}
+html.admin-login-route body.admin-pin-lock #publicCover{display:none!important}
 html:not(.admin-login-route) #loginCard,html:not(.admin-login-route) #registerCard{display:none!important}
 html:not(.admin-login-route) body.access-blocked #accessBlockedCard{display:block!important}
 html:not(.admin-login-route) #showRegisterBtn,html:not(.admin-login-route) #registerCard,html:not(.admin-login-route) #loginWebPmCheck{display:none!important}
@@ -1256,6 +1259,21 @@ window.openOttGuideImages=open;const original=get("syntaxGuideOpen");if(original
  <select id="phoneAdminTerm"><option value="1m">1 tháng</option><option value="3m">3 tháng</option><option value="6m">6 tháng</option><option value="12m">12 tháng</option><option value="permanent">Vĩnh viễn</option></select>
  <button type="button" id="phoneAdminRefresh">Tải</button><button type="button" id="phoneAdminFind">Tìm</button>
  </div>
+ <div class="card" style="margin:8px 0;border:1px solid #cbd5e1">
+  <strong>➕ TẠO TÀI KHOẢN KHÁCH MỚI</strong>
+  <label style="display:block;margin-top:8px;font-weight:700">Số điện thoại khách
+   <input id="phoneCreateNumber" type="tel" inputmode="tel" autocomplete="off" placeholder="09xxxxxxxx" style="width:100%;box-sizing:border-box;margin-top:5px">
+  </label>
+  <label style="display:block;margin-top:8px;font-weight:700">Gói bản quyền
+   <select id="phoneCreateTerm" style="width:100%;box-sizing:border-box;margin-top:5px">
+    <option value="1m">1 tháng</option><option value="3m">3 tháng</option><option value="6m">6 tháng</option><option value="12m">12 tháng</option><option value="permanent">Vĩnh viễn</option>
+   </select>
+  </label>
+  <button type="button" class="green" id="phoneCreateCustomerBtn" style="width:100%;margin-top:9px">TẠO TÀI KHOẢN + LINK ĐĂNG NHẬP</button>
+  <div id="phoneCreateStatus" class="status" aria-live="polite"></div>
+  <textarea id="phoneCreateLink" readonly rows="3" placeholder="Link một lần cho khách sẽ hiện ở đây" style="width:100%;box-sizing:border-box;margin-top:7px;font-size:12px;min-height:65px;height:65px"></textarea>
+  <button type="button" class="soft" id="phoneCopyLinkBtn" style="width:100%;margin-top:5px" disabled>COPY LINK</button>
+ </div>
  <div class="muted" style="font-size:12px">Danh sách tài khoản SĐT phù hợp sẽ hiển thị bên dưới để Admin xác nhận.</div>
  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 6px"><strong>⏳ Tài khoản chờ duyệt <span id="phonePendingCount">(0)</span></strong><button type="button" id="phonePendingRefresh" class="soft" style="width:auto;padding:7px 12px;font-size:13px">↻ TẢI LẠI</button></div><div id="phonePendingStatus" class="muted" style="font-size:12px" aria-live="polite">Bấm TẢI LẠI để xem yêu cầu.</div><div id="phonePendingList"></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 8px"><strong>✅ Tài khoản đã duyệt <span id="phoneApprovedCount">(0)</span></strong><button type="button" id="phoneApprovedRefresh" class="soft" style="width:auto;padding:7px 12px;font-size:13px">↻ TẢI LẠI</button></div>
  <input id="phoneApprovedSearch" type="search" placeholder="Tìm số điện thoại đã duyệt..." autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;font-size:16px">
@@ -1996,6 +2014,37 @@ async function phoneAdminRequest(action,fields={}){
 function phoneAdminMessage(message,error=false){const el=$("phoneAdminStatus");if(el){el.className="status "+(error?"err":"ok");el.textContent=message;}}
 function phoneAdminFilter(){const query=$("phoneAdminSearch").value.replace(/[^0-9]/g,"");phoneAdminRender(query?phoneAdminAccounts.filter(a=>a.phone_e164.replace(/[^0-9]/g,"").includes(query)):phoneAdminAccounts);}
 $("phoneAdminSearch").addEventListener("input",phoneAdminFilter);
+async function phoneAdminIssueLink(account){
+ try{
+  const result=await phoneAdminRequest("issue_login_link",{user_id:account.user_id});
+  const field=$("phoneCreateLink");if(field)field.value=result.login_link||"";
+  const status=$("phoneCreateStatus");if(status){status.className="status ok";status.textContent="Đã tạo link đăng nhập một lần cho "+account.phone_e164+".";}
+  $("phoneCopyLinkBtn").disabled=!result.login_link;
+  $("phoneCreateLink")?.scrollIntoView({behavior:"smooth",block:"center"});
+ }catch(e){const status=$("phoneCreateStatus");if(status){status.className="status err";status.textContent=e.message;}}
+}
+async function phoneCreateCustomer(){
+ const phone=$("phoneCreateNumber").value.trim(),term=$("phoneCreateTerm").value;
+ const status=$("phoneCreateStatus"),button=$("phoneCreateCustomerBtn");
+ if(!phone){status.className="status err";status.textContent="Nhập số điện thoại khách.";return;}
+ button.disabled=true;status.className="status";status.textContent="Đang tạo tài khoản và link...";
+ try{
+  const result=await phoneAdminRequest("create_customer",{phone,term});
+  $("phoneCreateLink").value=result.login_link||"";
+  $("phoneCopyLinkBtn").disabled=!result.login_link;
+  status.className=result.login_link?"status ok":"status err";
+  status.textContent=result.message||"Đã xử lý tài khoản.";
+  await phoneApprovedLoad();
+ }catch(e){status.className="status err";status.textContent=e.message;}
+ finally{button.disabled=false;}
+}
+$("phoneCreateCustomerBtn").onclick=phoneCreateCustomer;
+$("phoneCopyLinkBtn").onclick=async()=>{
+ const value=$("phoneCreateLink").value;
+ if(!value)return;
+ try{await navigator.clipboard.writeText(value);$("phoneCreateStatus").textContent="Đã copy link. Gửi link này cho đúng khách hàng.";}
+ catch(_){$("phoneCreateLink").focus();$("phoneCreateLink").select();document.execCommand("copy");$("phoneCreateStatus").textContent="Đã copy link.";}
+};
 function phoneAdminRender(accounts){
  const host=$("phoneAdminList");if(!host)return;host.replaceChildren();
  if(!accounts.length){host.textContent="Không tìm thấy tài khoản SĐT phù hợp.";return;}
@@ -2007,6 +2056,7 @@ function phoneAdminRender(accounts){
   approve.onclick=()=>phoneAdminChange(account,"approve");
   const revoke=document.createElement("button");revoke.type="button";revoke.className="soft";revoke.textContent="KHÓA";
   revoke.onclick=()=>phoneAdminChange(account,"revoke");
+  if(account.status==="approved"){const linkBtn=document.createElement("button");linkBtn.type="button";linkBtn.className="soft";linkBtn.textContent="TẠO LINK ĐĂNG NHẬP";linkBtn.onclick=()=>phoneAdminIssueLink(account);actions.append(linkBtn);}
   actions.append(approve,revoke);line.appendChild(actions);host.appendChild(line);
  });
 }
@@ -2049,7 +2099,9 @@ function phoneApprovedRender(){
   const info=document.createElement("div");info.textContent=account.phone_e164+" • Đã duyệt";info.style.fontWeight="600";line.append(info);
   const btn=document.createElement("button");btn.type="button";btn.className="soft";btn.style.cssText="width:auto;padding:8px 12px;margin-top:8px";btn.textContent="GIA HẠN";
   btn.onclick=()=>{ $("unifiedLicenseAccount").value=account.phone_e164;$("phoneAdminSearch").value=account.phone_e164.replace(/[^0-9]/g,"");phoneAdminLoad();$("unifiedLicenseAccount").scrollIntoView({behavior:"smooth",block:"center"});};
-  line.append(btn);host.append(line);
+  line.append(btn);
+  const linkBtn=document.createElement("button");linkBtn.type="button";linkBtn.className="soft";linkBtn.style.cssText="width:100%;margin-top:7px";linkBtn.textContent="TẠO LINK ĐĂNG NHẬP";linkBtn.onclick=()=>phoneAdminIssueLink(account);line.append(linkBtn);
+  host.append(line);
  });
 }
 async function phoneApprovedLoad(){
@@ -2184,6 +2236,7 @@ function getSavedPin(email){const v=localStorage.getItem(pinKey(email));return /
 function setSavedPin(email,pin){localStorage.setItem(pinKey(email),pin);cloudSavePin(pin);}
 function showPinLock(email){
   document.body.classList.remove("access-blocked");
+  if(ADMIN_PORTAL)document.body.classList.add("admin-pin-lock");
   $("accessBlockedCard")?.classList.add("hidden");
   // Fail closed: never leave the calculator visible behind the PIN screen.
   document.body.classList.remove('app-unlocked');
@@ -2203,6 +2256,7 @@ function showPinLock(email){
 }
 function showFullLogin(){
   if(!ADMIN_PORTAL){showAccessBlocked("Phiên đăng nhập không còn hiệu lực. Vui lòng liên hệ Admin để khôi phục quyền truy cập.");return;}
+  document.body.classList.remove("admin-pin-lock");
   document.body.classList.remove('app-unlocked');
   document.getElementById('appCard')?.classList.add('hidden');
   stopIdleLogout();
@@ -2254,7 +2308,7 @@ async function unlockByPin(){
       $("pinInput").value="";refreshPinDots();return;
     }
     // Both server checks must finish successfully before showing private data.
-    await Promise.all([checkLicense(),claimDevice()]);
+    await Promise.all([requirePortalAccess(),claimDevice()]);
     if(epoch!==authBootEpoch) return;
     pinMotion("success");
     showApp();
@@ -2302,37 +2356,49 @@ function boot(){
   const epoch=authBootEpoch;
   authBootPromise=(async()=>{
     try{
-      if(ADMIN_PORTAL){
-        showLogin();
-        const remembered=localStorage.getItem(LOGIN_EMAIL_KEY)||"";if(remembered&&$("email"))$("email").value=remembered;
-        loginStatus("Đăng nhập bằng tài khoản Admin đã được cấp quyền.");
+      const {data:{session}}=await sb.auth.getSession();
+      if(epoch!==authBootEpoch)return;
+      if(!session){
+        if(ADMIN_PORTAL){
+          showLogin();
+          const remembered=localStorage.getItem(LOGIN_EMAIL_KEY)||"";if(remembered&&$("email"))$("email").value=remembered;
+          loginStatus("Đăng nhập bằng tài khoản Admin đã được cấp quyền.");
+        }else showLogin();
         return;
       }
-      const {data:{session}}=await sb.auth.getSession();
-      if(epoch!==authBootEpoch) return;
-      if(!session){showLogin();return;}
-      const email=session.user?.email||"";
-      // Show a saved local PIN immediately; settings synchronization is unrelated
-      // to choosing the lock screen and must not hold it behind network requests.
-      const hasPin=!!getSavedPin(email) || !!(await cloudPinHash());
-      if(epoch!==authBootEpoch) return;
+      const identity=session.user?.email||session.user?.id||localStorage.getItem(LOGIN_EMAIL_KEY)||"";
+      if(!identity)throw new Error("Không xác định được tài khoản.");
+      await requirePortalAccess();
+      if(epoch!==authBootEpoch)return;
+      await claimDevice();
+      const hasPin=!!getSavedPin(identity)||!!(await cloudPinHash());
+      if(epoch!==authBootEpoch)return;
       if(hasPin){
-        showPinLock(email);
+        showPinLock(identity);
         void cloudRestoreSettings().catch(()=>{});
       }else{
-        await sb.auth.signOut();
-        showFullLogin();
-        loginStatus("Đăng nhập bằng mật khẩu để thiết lập PIN trước khi sử dụng.","");
+        await cloudRestoreSettings();
+        await setupPinIfNeeded(identity,true);
+        const pinReady=!!getSavedPin(identity)||!!(await cloudPinHash());
+        if(epoch!==authBootEpoch)return;
+        if(pinReady){
+          if(ADMIN_PORTAL)showPinLock(identity);
+          else showApp();
+        }else{
+          showFullLogin();
+          loginStatus("Chưa thiết lập PIN 4 số. Vui lòng liên hệ Admin để nhận lại link truy cập.","err");
+        }
       }
     }catch(e){
-      if(epoch!==authBootEpoch) return;
+      if(epoch!==authBootEpoch)return;
+      try{await sb.auth.signOut();}catch(_signOutError){}
       showFullLogin();
-      loginStatus("Chưa tải được phiên đăng nhập. Anh có thể đăng nhập bằng mật khẩu, không cần tải lại trang.","err");
+      if(ADMIN_PORTAL)loginStatus(e?.message||"Không xác thực được quyền Admin.","err");
     }
   })();
   return authBootPromise;
 }
-// ===== BẢO MẬT PHIÊN ĐĂNG NHẬP =====
+// ===== BẢO MẬT PHIÊN ĐĂNG NHẬP =====// ===== BẢO MẬT PHIÊN ĐĂNG NHẬP =====
 const IDLE_LIMIT_MS=90*1000;
 let idleTimer=null;
 let lastActivityAt=Date.now();
@@ -2411,7 +2477,7 @@ window.addEventListener("pagehide",tshMarkAway);
 window.addEventListener("pageshow",tshReturnFromAway);
 
 function showApp(){
-  document.body.classList.remove("access-blocked");
+  document.body.classList.remove("access-blocked","admin-pin-lock");
   $("accessBlockedCard")?.classList.add("hidden");
   // A successful password/PIN login is an explicit unlock. The away timer
   // must only lock an already-open app when it returns from the background.
@@ -2440,7 +2506,7 @@ function showAccessBlocked(message){
 }
 function showLogin(){
   if(!ADMIN_PORTAL){showAccessBlocked();return;}
-  document.body.classList.remove("access-blocked");
+  document.body.classList.remove("access-blocked","admin-pin-lock");
   $("accessBlockedCard")?.classList.add("hidden");
   window.CuncunRecentPhoiControl?.disable();
   document.body.classList.remove('app-unlocked');
@@ -2472,11 +2538,6 @@ async function doLogout(){
     if($("password"))$("password").value="";
     if($("pinInput"))$("pinInput").value="";
     localStorage.removeItem(TSH_AWAY_KEY);
-    if(ADMIN_PORTAL){
-      showFullLogin();
-      loginStatus("Đã quay lại màn hình đăng nhập Admin. Phiên tài khoản vẫn được giữ.","");
-      return;
-    }
     const hasPin=!!getSavedPin(identity)||!!(await cloudPinHash());
     if(!hasPin){
       showFullLogin();
@@ -2510,7 +2571,7 @@ async function performLoginOnce(){
   if(isPhoneLogin(email)){
     authBootEpoch++;loginStatus("Đang đăng nhập số điện thoại...");
     try{const result=await phoneAuthCall("login",email,password);if(!result.session)throw Error("Máy chủ chưa trả phiên đăng nhập.");const {error}=await sb.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw error;
-      await requirePortalAccess();await claimDevice();await cloudRestoreSettings();applyPendingNewAccountPriceSetup(email);localStorage.setItem(LOGIN_EMAIL_KEY,email);if(!ADMIN_PORTAL){const {data:{session:verifiedSession}}=await sb.auth.getSession();const pinIdentity=verifiedSession?.user?.email||verifiedSession?.user?.id||email;await setupPinIfNeeded(pinIdentity,true);}showApp();cloudSaveSettingsSoon();loginStatus("");
+      await requirePortalAccess();await claimDevice();await cloudRestoreSettings();applyPendingNewAccountPriceSetup(email);localStorage.setItem(LOGIN_EMAIL_KEY,email);const {data:{session:verifiedSession}}=await sb.auth.getSession();const pinIdentity=verifiedSession?.user?.email||verifiedSession?.user?.id||email;await setupPinIfNeeded(pinIdentity,true);showApp();cloudSaveSettingsSoon();loginStatus("");
     }catch(e){await sb.auth.signOut();showLogin();loginStatus(e.message,"err");}return;
   }
   authBootEpoch++; // Ignore a slower startup result after manual login begins.
@@ -2536,7 +2597,7 @@ async function performLoginOnce(){
   sessionStorage.removeItem("ts_login_fail_count");
   sessionStorage.removeItem(LOGIN_LOCK_UNTIL_KEY);
   localStorage.setItem(LOGIN_EMAIL_KEY,email);
-  try{await requirePortalAccess();await claimDevice();await cloudRestoreSettings();applyPendingNewAccountPriceSetup(email);showApp();loginStatus("");if(!ADMIN_PORTAL)await setupPinIfNeeded(email);cloudSaveSettingsSoon();}
+  try{await requirePortalAccess();await claimDevice();await cloudRestoreSettings();applyPendingNewAccountPriceSetup(email);showApp();loginStatus("");await setupPinIfNeeded(email,true);cloudSaveSettingsSoon();}
   catch(e){await sb.auth.signOut();showLogin();loginStatus(e.message,"err");}
 }
 $("loginBtn").onclick=performLogin;

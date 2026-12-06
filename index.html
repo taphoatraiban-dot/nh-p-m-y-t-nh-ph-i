@@ -370,6 +370,9 @@ body{background:#fff7ee}
 .device-permission input{padding:10px;border:1px solid #d7dee8;border-radius:9px;background:#fff;}
 #logoutBelowPhoi{width:100%;margin-top:10px;padding:13px 14px;border-radius:12px;border:1px solid #f0b4b0;background:#fff1f0;color:#b42318;font-weight:900;font-size:16px;box-shadow:0 2px 6px rgba(180,35,24,.08)}
 #logoutBelowPhoi:active{transform:scale(.99)}
+#logoutAllAdmin{width:100%;margin-top:8px;padding:11px 12px;border-radius:12px;border:1px solid #d6b87a;background:#fff9e8;color:#7a4b08;font-weight:900;font-size:13px}
+#logoutAllAdmin:active{transform:scale(.99)}
+#logoutAllAdminStatus[hidden],#logoutAllAdmin[hidden]{display:none!important}
 
 #betsCard .phoi-solo{margin:6px 2px 10px;text-align:center;font-size:13px;font-weight:700;color:#7a5a20;font-style:italic}
 
@@ -1477,7 +1480,7 @@ window.openOttGuideImages=open;const original=get("syntaxGuideOpen");if(original
   </div>
  </div>
  <div class="drawer-section support-menu"><h3>💬 HỖ TRỢ</h3><div class="drawer-body"><div class="support-box" style="margin:0">Telegram: <a href="https://t.me/MRkbiss" target="_blank" rel="noopener">@MRkbiss</a></div></div></div>
- <div class="drawer-section logout-menu"><div class="drawer-body"><button type="button" id="logoutBelowPhoi">🔒 KHÓA BẰNG PIN</button></div></div>
+ <div class="drawer-section logout-menu"><div class="drawer-body"><button type="button" id="logoutBelowPhoi">🔒 KHÓA BẰNG PIN</button><button type="button" id="logoutAllAdmin" hidden>🌐 ĐĂNG XUẤT ADMIN KHỎI TẤT CẢ THIẾT BỊ</button><div id="logoutAllAdminStatus" role="status" hidden></div></div></div>
  <div class="drawer-tip">Vuốt thanh menu sang phải hoặc bấm × để đóng.</div>
 </aside>
 
@@ -1987,6 +1990,7 @@ async function checkLicense(){
   const webInbox=document.getElementById("webPmInbox");if(webInbox && !data.is_admin)webInbox.classList.add("hidden");
   const isAdmin=Boolean(data.is_admin);
   window.__cuncunIsAdmin=isAdmin;
+  const globalLogoutButton=$("logoutAllAdmin");if(globalLogoutButton)globalLogoutButton.hidden=!isAdmin;
   document.body.classList.toggle('cuncun-admin',isAdmin);
   window.dispatchEvent(new CustomEvent('cuncun:admin-status-changed',{detail:{isAdmin}}));
   const devicePermissionSection=$("devicePermissionSection");
@@ -2780,9 +2784,25 @@ $("quickLoginBtn").onclick=async()=>{
 };
 if($("logoutBtn2")) $("logoutBtn2").onclick=doLogout;
 $("logoutBelowPhoi")?.addEventListener("click",doLogout);
+async function adminLogoutAllDevices(){
+ const button=$("logoutAllAdmin"),status=$("logoutAllAdminStatus");
+ if(window.__cuncunIsAdmin!==true){if(status){status.hidden=false;status.textContent="Chỉ tài khoản Admin mới dùng được chức năng này.";}return;}
+ if(!window.confirm("Đăng xuất tài khoản Admin khỏi TẤT CẢ thiết bị? Các thiết bị khác sẽ phải đăng nhập lại bằng mật khẩu. PIN 4 số đã lưu vẫn được giữ."))return;
+ if(button)button.disabled=true;if(status){status.hidden=false;status.textContent="Đang đăng xuất các thiết bị...";}
+ try{
+  await phoneAdminRequest("admin_signout_all");
+  authBootEpoch++;stopIdleLogout();window.__cuncunIsAdmin=false;document.body.classList.remove("cuncun-admin");
+  try{await sb.auth.signOut({scope:"local"});}catch(localError){console.warn("Không xóa được phiên cục bộ sau đăng xuất toàn bộ:",localError);}
+  showFullLogin();
+  loginStatus("Đã đăng xuất Admin khỏi tất cả thiết bị. PIN 4 số vẫn được lưu; đăng nhập lại bằng mật khẩu để tiếp tục.","ok");
+ }catch(error){
+  if(status){status.hidden=false;status.textContent="Chưa đăng xuất được: "+(error?.message||"Lỗi máy chủ.");}
+ }finally{if(button)button.disabled=false;}
+}
+$("logoutAllAdmin")?.addEventListener("click",adminLogoutAllDevices);
 sb.auth.onAuthStateChange((event,session)=>{
   // boot() owns INITIAL_SESSION; only a real sign-out changes the active view.
-  if(event==="SIGNED_OUT" && !session){window.__cuncunIsAdmin=false;document.body.classList.remove("cuncun-admin");window.dispatchEvent(new CustomEvent("cuncun:admin-status-changed",{detail:{isAdmin:false}}));ttApplyEdition(null);window.__ttLastProReport=null;authBootEpoch++;showFullLogin();}
+  if(event==="SIGNED_OUT" && !session){window.__cuncunIsAdmin=false;const globalLogoutButton=$("logoutAllAdmin");if(globalLogoutButton)globalLogoutButton.hidden=true;document.body.classList.remove("cuncun-admin");window.dispatchEvent(new CustomEvent("cuncun:admin-status-changed",{detail:{isAdmin:false}}));ttApplyEdition(null);window.__ttLastProReport=null;authBootEpoch++;showFullLogin();}
 });
 boot();
 

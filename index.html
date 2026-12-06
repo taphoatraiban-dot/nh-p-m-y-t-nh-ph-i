@@ -1964,6 +1964,8 @@ function normalizePasteVisible(){
 // Việc chuẩn hóa chỉ thực hiện bên trong parseBets(), không ghi ngược vào textarea.
 // Như vậy con trỏ và phím Space trên iPhone/Safari không bị nhảy hoặc mất ký tự.
 
+window.__cuncunIsAdmin=false;
+window.cuncunCanUseTelegram=()=>window.__cuncunIsAdmin===true;
 async function checkLicense(){
   const {data,error}=await sb.rpc("check_email_license");
   if(error) throw error;
@@ -1984,6 +1986,9 @@ async function checkLicense(){
   $("adminCard").classList.toggle("hidden",!data.is_admin);
   const webInbox=document.getElementById("webPmInbox");if(webInbox && !data.is_admin)webInbox.classList.add("hidden");
   const isAdmin=Boolean(data.is_admin);
+  window.__cuncunIsAdmin=isAdmin;
+  document.body.classList.toggle('cuncun-admin',isAdmin);
+  window.dispatchEvent(new CustomEvent('cuncun:admin-status-changed',{detail:{isAdmin}}));
   const devicePermissionSection=$("devicePermissionSection");
   const deviceListSection=$("deviceListSection");
   if(devicePermissionSection) devicePermissionSection.hidden=!isAdmin;
@@ -2777,7 +2782,7 @@ if($("logoutBtn2")) $("logoutBtn2").onclick=doLogout;
 $("logoutBelowPhoi")?.addEventListener("click",doLogout);
 sb.auth.onAuthStateChange((event,session)=>{
   // boot() owns INITIAL_SESSION; only a real sign-out changes the active view.
-  if(event==="SIGNED_OUT" && !session){ttApplyEdition(null);window.__ttLastProReport=null;authBootEpoch++;showFullLogin();}
+  if(event==="SIGNED_OUT" && !session){window.__cuncunIsAdmin=false;document.body.classList.remove("cuncun-admin");window.dispatchEvent(new CustomEvent("cuncun:admin-status-changed",{detail:{isAdmin:false}}));ttApplyEdition(null);window.__ttLastProReport=null;authBootEpoch++;showFullLogin();}
 });
 boot();
 

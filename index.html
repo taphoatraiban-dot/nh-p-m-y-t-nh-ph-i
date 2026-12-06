@@ -7877,13 +7877,13 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
       const live=document.getElementById('phoiLiveWarnings');
       const suspicious=live&&live.style.display!=='none'?live.innerText.trim():'';
       if(strict.length||suspicious){
-        box.style.background='#fff0ed';box.style.border='1px solid #dc2626';box.style.color='#991b1b';
+        box.style.display='block';box.style.background='#fff0ed';box.style.border='1px solid #dc2626';box.style.color='#991b1b';
         box.textContent='⚠️ KIỂM TRA PHƠI TRƯỚC KHI SỬ DỤNG KẾT QUẢ\n'+strict.slice(0,6).join('\n')+(strict.length>6?'\nCòn '+(strict.length-6)+' lỗi khác.':'')+(suspicious?'\n'+suspicious:'')+'\nHãy quay lại ô nhập để sửa nếu cần.';
       }else{
-        box.style.background='#e8f7ee';box.style.border='1px solid #b9e4ca';box.style.color='#166534';
-        box.textContent='✓ Đã kiểm tra lại: không phát hiện lỗi cú pháp, lịch đài hoặc đoạn đáng nghi theo các quy tắc hiện có.';
+        box.style.display='none';
+        box.textContent='';
       }
-    }catch(e){box.style.background='#fff8e5';box.style.color='#704500';box.textContent='⚠️ Không thể hoàn tất kiểm tra lại. Hãy bấm DÒ SAI trước khi sử dụng kết quả.';}
+    }catch(e){box.style.display='block';box.style.background='#fff8e5';box.style.color='#704500';box.textContent='⚠️ Không thể hoàn tất kiểm tra lại. Hãy bấm DÒ SAI trước khi sử dụng kết quả.';}
   }
   regionButtons.forEach(btn=>btn.addEventListener('click',()=>{
     const r=btn.dataset.region;
@@ -8233,7 +8233,7 @@ async function runAll(){
       window.__lotteryPartialSettlement=true;
       const partialWin=calcWinningAvailable(rows,c);
       renderCalculation(rows,[],c,partialWin,'Đã dò các đài đủ giải; '+partialWin.pendingCount+' dòng còn CHỜ KQ. Tổng thu/bù đang tạm tính, không chốt khi còn dòng chờ.');
-      setStatus('LIVE ĐANG QUAY: '+window.__lotteryPartialDraws.join(' • ')+'. Đang chờ đủ giải để dò chính thức.','ok');
+      const status=$('status');if(status){status.textContent='';status.className='status';}
       // Start the existing 30-second LIVE checker without requiring an extra tap.
       if(!liveSoiRunning){liveSoiRunning=true;const btn=document.getElementById('liveSoiToggle');if(btn)btn.textContent='Tắt LIVE';}
       liveSoiArmAfterCalculation();
@@ -8244,7 +8244,7 @@ async function runAll(){
     const win=calcWinningAvailable(rows,c);
     const result=renderCalculation(rows,[],c,win,null);
     saveCalculationHistory();
-    setStatus(`Đã hoàn tất: tính + tự dò kết quả. Tổng xác ${money(result.totalGross)} • Thu/Bù ${money(result.totalThu)}.`,'ok');
+    const status=$('status');if(status){status.textContent='';status.className='status';}
     setTimeout(()=>{ const el=$('out'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); },80);
   }catch(e){
     const msg=e?.message||String(e);

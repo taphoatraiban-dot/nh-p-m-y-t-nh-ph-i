@@ -2356,6 +2356,15 @@ function boot(){
   const epoch=authBootEpoch;
   authBootPromise=(async()=>{
     try{
+      const linkParams=new URLSearchParams(location.search);
+      const magicTokenHash=linkParams.get("token_hash");
+      if(magicTokenHash){
+        const magicType=linkParams.get("type");
+        history.replaceState(null,document.title,location.pathname);
+        if(magicType!=="magiclink")throw new Error("Link đăng nhập không đúng loại.");
+        const {data:magicResult,error:magicError}=await sb.auth.verifyOtp({token_hash:magicTokenHash,type:"magiclink"});
+        if(magicError||!magicResult?.session)throw new Error(magicError?.message||"Link đăng nhập đã hết hạn hoặc đã sử dụng.");
+      }
       const {data:{session}}=await sb.auth.getSession();
       if(epoch!==authBootEpoch)return;
       if(!session){

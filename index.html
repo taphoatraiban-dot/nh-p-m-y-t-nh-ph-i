@@ -1480,7 +1480,7 @@ window.openOttGuideImages=open;const original=get("syntaxGuideOpen");if(original
   </div>
  </div>
  <div class="drawer-section support-menu"><h3>💬 HỖ TRỢ</h3><div class="drawer-body"><div class="support-box" style="margin:0">Telegram: <a href="https://t.me/MRkbiss" target="_blank" rel="noopener">@MRkbiss</a></div></div></div>
- <div class="drawer-section logout-menu"><div class="drawer-body"><button type="button" id="logoutBelowPhoi">🔒 KHÓA BẰNG PIN</button><button type="button" id="logoutAllAdmin" hidden>🌐 ĐĂNG XUẤT ADMIN KHỎI TẤT CẢ THIẾT BỊ</button><div id="logoutAllAdminStatus" role="status" hidden></div></div></div>
+ <div class="drawer-section logout-menu"><div class="drawer-body"><div id="adminAccountPhoneRow" hidden style="margin:0 0 9px;padding:10px 12px;border:1px solid #d7e3f2;border-radius:10px;background:#f5f9ff;color:#24364b;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>📱 SĐT đăng ký</span><strong id="adminAccountPhone" style="text-align:right;overflow-wrap:anywhere">Đang tải…</strong></div><button type="button" id="logoutBelowPhoi">🚪 ĐĂNG XUẤT THIẾT BỊ NÀY</button><button type="button" id="logoutAllAdmin" hidden>🌐 ĐĂNG XUẤT ADMIN KHỎI TẤT CẢ THIẾT BỊ</button><div id="logoutAllAdminStatus" role="status" hidden></div></div></div>
  <div class="drawer-tip">Vuốt thanh menu sang phải hoặc bấm × để đóng.</div>
 </aside>
 
@@ -1969,6 +1969,29 @@ function normalizePasteVisible(){
 
 window.__cuncunIsAdmin=false;
 window.cuncunCanUseTelegram=()=>window.__cuncunIsAdmin===true;
+async function refreshAdminAccountPhone(){
+  const row=$("adminAccountPhoneRow"),value=$("adminAccountPhone");
+  if(!row||!value)return;
+  if(window.__cuncunIsAdmin!==true){row.hidden=true;return;}
+  row.hidden=false;
+  value.textContent="Đang tải…";
+  try{
+    const {data:{session},error:sessionError}=await sb.auth.getSession();
+    if(sessionError)throw sessionError;
+    const user=session?.user;
+    if(!user||window.__cuncunIsAdmin!==true){row.hidden=true;return;}
+    let phone=String(user.phone||user.user_metadata?.phone_e164||user.user_metadata?.phone||"").trim();
+    try{
+      const {data,error}=await sb.from("licenses").select("phone").eq("user_id",user.id).maybeSingle();
+      if(!error&&data?.phone)phone=String(data.phone).trim();
+    }catch(_licensePhoneError){}
+    if(window.__cuncunIsAdmin!==true){row.hidden=true;return;}
+    value.textContent=phone||"Chưa có SĐT đăng ký";
+  }catch(_error){
+    if(window.__cuncunIsAdmin===true)value.textContent="Chưa tải được số đăng ký";
+    else row.hidden=true;
+  }
+}
 async function checkLicense(){
   const {data,error}=await sb.rpc("check_email_license");
   if(error) throw error;
@@ -1990,6 +2013,7 @@ async function checkLicense(){
   const webInbox=document.getElementById("webPmInbox");if(webInbox && !data.is_admin)webInbox.classList.add("hidden");
   const isAdmin=Boolean(data.is_admin);
   window.__cuncunIsAdmin=isAdmin;
+  void refreshAdminAccountPhone();
   const globalLogoutButton=$("logoutAllAdmin");if(globalLogoutButton)globalLogoutButton.hidden=!isAdmin;
   document.body.classList.toggle('cuncun-admin',isAdmin);
   window.dispatchEvent(new CustomEvent('cuncun:admin-status-changed',{detail:{isAdmin}}));
@@ -2434,14 +2458,14 @@ async function unlockByPin(){
       $("pinStatus").textContent=e?.message||"Không đăng nhập nhanh được. Hãy liên hệ Admin.";
       $("pinInput").value="";refreshPinDots();pinMotion("error");
     }else{
-      try{await sb.auth.signOut();}catch(_signOutError){}
+      try{await sb.auth.signOut({scope:"local"});}catch(_signOutError){}
       showFullLogin();loginStatus(e?.message||"Không mở khóa được. Vui lòng đăng nhập lại.","err");
     }
   }finally{pinUnlockBusy=false;}
 }
 $("pinUnlockBtn")?.addEventListener("click",unlockByPin); $("faceIdBtn")?.addEventListener("click",unlockByFaceId);
 $("pinInput")?.addEventListener("keydown",e=>{if(e.key==="Enter")unlockByPin();});
-$("pinFullLoginBtn")?.addEventListener("click",async()=>{await sb.auth.signOut();showFullLogin();});
+$("pinFullLoginBtn")?.addEventListener("click",async()=>{await sb.auth.signOut({scope:"local"});showFullLogin();});
 
 
 function pinMotion(kind){const card=document.getElementById('pinCard');if(!card)return;card.classList.remove('pin-error','pin-success');void card.offsetWidth;card.classList.add(kind==='error'?'pin-error':'pin-success');setTimeout(()=>card.classList.remove('pin-error','pin-success'),420);if(kind==='error'&&navigator.vibrate)try{navigator.vibrate([35,35,35])}catch(_){}}
@@ -2465,7 +2489,7 @@ document.getElementById('forgotPinBtn')?.addEventListener('click',async()=>{
  const email=(document.getElementById('pinEmail')?.value||'').trim().toLowerCase();
  if(email) localStorage.removeItem(pinKey(email));
  await cloudClearPin();
- await sb.auth.signOut(); showFullLogin(); loginStatus('Đăng nhập bằng mật khẩu để tạo lại PIN.','');
+ await sb.auth.signOut({scope:"local"}); showFullLogin(); loginStatus('Đăng nhập bằng mật khẩu để tạo lại PIN.','');
 });
 
 let authBootPromise=null;
@@ -2570,7 +2594,7 @@ function boot(){
       }
     }catch(e){
       if(epoch!==authBootEpoch)return;
-      try{await sb.auth.signOut();}catch(_signOutError){}
+      try{await sb.auth.signOut({scope:"local"});}catch(_signOutError){}
       if(magicLinkAttempted&&!ADMIN_PORTAL){
         // A one-time activation URL may have been saved as a shortcut.
         // Its token is already consumed; return to the permanent app address
@@ -2612,7 +2636,7 @@ async function forceLogout(reason){
     showPinLock(email);
     if(reason) $("pinStatus").textContent=reason+" Nhập PIN 4 số để mở khóa.";
   }else{
-    try{await sb.auth.signOut();}catch(e){}
+    try{await sb.auth.signOut({scope:"local"});}catch(e){}
     showFullLogin();
     if(reason) loginStatus(reason,"err");
   }
@@ -2712,36 +2736,23 @@ function showLogin(){
 }
 
 async function doLogout(){
-  // Keep the signed-in account and lock only the app behind its existing PIN.
+  // Log out only this browser/device. The separate Admin-wide action remains explicit.
   authBootEpoch++;
   stopIdleLogout();
   const buttons=[$("logoutBelowPhoi"),$("logoutBtn2")].filter(Boolean);
   buttons.forEach(button=>button.disabled=true);
   try{
-    const {data:{session},error}=await sb.auth.getSession();
+    const {error}=await sb.auth.signOut({scope:"local"});
     if(error)throw error;
-    if(!session){
-      showFullLogin();
-      loginStatus("Phiên đăng nhập đã hết. Hãy đăng nhập lại bằng tài khoản hiện tại.","err");
-      return;
-    }
-    const identity=session.user?.email||session.user?.id||localStorage.getItem(LOGIN_EMAIL_KEY)||"";
-    if(!identity)throw new Error("Không xác định được tài khoản đang đăng nhập.");
+    localStorage.removeItem(TSH_AWAY_KEY);
     if($("password"))$("password").value="";
     if($("pinInput"))$("pinInput").value="";
-    localStorage.removeItem(TSH_AWAY_KEY);
-    const hasPin=!!getSavedPin(identity)||!!(await cloudPinHash());
-    if(!hasPin){
-      showFullLogin();
-      loginStatus("Tài khoản chưa có PIN 4 số. Đăng nhập lại để thiết lập PIN.","err");
-      return;
-    }
-    showPinLock(identity);
-    $("pinStatus").className="status ok";
-    $("pinStatus").textContent="Ứng dụng đã khóa. Nhập PIN 4 số để tiếp tục.";
-  }catch(error){
+    if($("adminAccountPhoneRow"))$("adminAccountPhoneRow").hidden=true;
     showFullLogin();
-    loginStatus("Không khóa được ứng dụng: "+(error?.message||"Lỗi không xác định"),"err");
+    loginStatus("Đã đăng xuất khỏi thiết bị này. Các thiết bị khác vẫn giữ phiên đăng nhập.","ok");
+  }catch(error){
+    showApp();
+    loginStatus("Chưa đăng xuất được trên thiết bị này: "+(error?.message||"Lỗi không xác định"),"err");
   }finally{
     buttons.forEach(button=>button.disabled=false);
   }
@@ -2764,7 +2775,7 @@ async function performLoginOnce(){
     authBootEpoch++;loginStatus("Đang đăng nhập số điện thoại...");
     try{const result=await phoneAuthCall("login",email,password);if(!result.session)throw Error("Máy chủ chưa trả phiên đăng nhập.");const {error}=await sb.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw error;
       await requirePortalAccess();await claimDevice();await cloudRestoreSettings();await initializeNewPhoneCustomerPrices();applyPendingNewAccountPriceSetup(email);localStorage.setItem(LOGIN_EMAIL_KEY,email);const {data:{session:verifiedSession}}=await sb.auth.getSession();const pinIdentity=verifiedSession?.user?.email||verifiedSession?.user?.id||email;await setupPinIfNeeded(pinIdentity,true);showApp();cloudSaveSettingsSoon();loginStatus("");
-    }catch(e){await sb.auth.signOut();showLogin();loginStatus(e.message,"err");}return;
+    }catch(e){await sb.auth.signOut({scope:"local"});showLogin();loginStatus(e.message,"err");}return;
   }
   authBootEpoch++; // Ignore a slower startup result after manual login begins.
   loginStatus("Đang đăng nhập...");
@@ -2790,7 +2801,7 @@ async function performLoginOnce(){
   sessionStorage.removeItem(LOGIN_LOCK_UNTIL_KEY);
   localStorage.setItem(LOGIN_EMAIL_KEY,email);
   try{await requirePortalAccess();await claimDevice();await cloudRestoreSettings();await initializeNewPhoneCustomerPrices();applyPendingNewAccountPriceSetup(email);showApp();loginStatus("");await setupPinIfNeeded(email,true);cloudSaveSettingsSoon();}
-  catch(e){await sb.auth.signOut();showLogin();loginStatus(e.message,"err");}
+  catch(e){await sb.auth.signOut({scope:"local"});showLogin();loginStatus(e.message,"err");}
 }
 $("loginBtn").onclick=performLogin;
 $("quickLoginBtn").onclick=async()=>{
@@ -2833,7 +2844,7 @@ async function adminLogoutAllDevices(){
 $("logoutAllAdmin")?.addEventListener("click",adminLogoutAllDevices);
 sb.auth.onAuthStateChange((event,session)=>{
   // boot() owns INITIAL_SESSION; only a real sign-out changes the active view.
-  if(event==="SIGNED_OUT" && !session){window.__cuncunIsAdmin=false;const globalLogoutButton=$("logoutAllAdmin");if(globalLogoutButton)globalLogoutButton.hidden=true;document.body.classList.remove("cuncun-admin");window.dispatchEvent(new CustomEvent("cuncun:admin-status-changed",{detail:{isAdmin:false}}));ttApplyEdition(null);window.__ttLastProReport=null;authBootEpoch++;showFullLogin();}
+  if(event==="SIGNED_OUT" && !session){window.__cuncunIsAdmin=false;const accountPhoneRow=$("adminAccountPhoneRow");if(accountPhoneRow)accountPhoneRow.hidden=true;const globalLogoutButton=$("logoutAllAdmin");if(globalLogoutButton)globalLogoutButton.hidden=true;document.body.classList.remove("cuncun-admin");window.dispatchEvent(new CustomEvent("cuncun:admin-status-changed",{detail:{isAdmin:false}}));ttApplyEdition(null);window.__ttLastProReport=null;authBootEpoch++;showFullLogin();}
 });
 boot();
 
@@ -10940,7 +10951,7 @@ document.addEventListener('DOMContentLoaded',function(){
   const c=document.getElementById('pinCard'); if(!c||document.getElementById('pinMailCompact'))return;
   const b=document.createElement('button'); b.type='button';b.id='pinMailCompact';b.title='Email / Mật khẩu';b.textContent='✉️';
   const dots=document.getElementById('pinDots'); c.insertBefore(b,dots);
-  b.addEventListener('click',async()=>{try{if(window.sb?.auth)await sb.auth.signOut()}catch(e){};if(typeof showFullLogin==='function')showFullLogin()});
+  b.addEventListener('click',async()=>{try{if(window.sb?.auth)await sb.auth.signOut({scope:"local"})}catch(e){};if(typeof showFullLogin==='function')showFullLogin()});
   const st=document.getElementById('pinStatus');if(st)st.textContent='';
  }
  document.addEventListener('DOMContentLoaded',setupPin);setTimeout(setupPin,100);

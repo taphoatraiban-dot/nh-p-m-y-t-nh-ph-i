@@ -2284,6 +2284,7 @@ async function unlockByFaceId(){
  }catch(e){$("pinStatus").className="status err";$(("pinStatus")).textContent=e.message||"Xác thực Face ID thất bại.";}
 }
 const PIN_PREFIX="ts_pin_v1:";
+const PIN_SETUP_PENDING_PREFIX="ts_pin_setup_pending_v1:";
 const PHONE_USER_ID_PREFIX="cuncun_phone_uid_v1:";
 function phoneUserIdKey(identity){return PHONE_USER_ID_PREFIX+String(identity||"").trim().toLowerCase();}
 function findPinnedPhoneIdentity(){
@@ -2300,6 +2301,7 @@ function findPinnedPhoneIdentity(){
  return [...new Set(matches)].length===1?[...new Set(matches)][0]:"";
 }
 function pinKey(email){return PIN_PREFIX+String(email||"").trim().toLowerCase();}
+function pinSetupPendingKey(email){return PIN_SETUP_PENDING_PREFIX+String(email||"").trim().toLowerCase();}
 function getSavedPin(email){const v=localStorage.getItem(pinKey(email));return /^\d{4}$/.test(v||"")?v:"";}
 function setSavedPin(email,pin,saveRemote=true){localStorage.setItem(pinKey(email),pin);if(saveRemote)void cloudSavePin(pin);}
 function showPinLock(email){
@@ -2340,6 +2342,7 @@ function showFullLogin(){
 async function setupPinIfNeeded(email,allowAuthenticatedReset=false){
   if(!email || getSavedPin(email)) return true;
   if(!allowAuthenticatedReset && await cloudPinHash()) return true;
+  localStorage.setItem(pinSetupPendingKey(email),"1");
   const card=$("pinSetupCard"),track=$("pinSetupTrack"),first=$("pinSetupFirst"),confirmInput=$("pinSetupConfirm"),status=$("pinSetupStatus");
   if(!card||!track||!first||!confirmInput||!status)throw Error("Không mở được bảng tạo PIN.");
   $("pinCard").classList.add("hidden");$("loginCard").classList.add("hidden");$("registerCard").classList.add("hidden");
@@ -2366,11 +2369,14 @@ async function setupPinIfNeeded(email,allowAuthenticatedReset=false){
       if(pin2!==chosen){status.className="status err";status.textContent="Hai mã PIN chưa trùng nhau. Nhập lại hoặc quay lại chọn PIN.";confirmInput.value="";confirmInput.focus();return;}
       $("pinSetupNext").disabled=true;$("pinSetupFinish").disabled=true;
       try{
-        setSavedPin(email,chosen,false);
+        const expectedHash=await tsSha256(chosen);
         if(!await cloudSavePin(chosen))throw new Error("Chưa lưu được PIN an toàn lên máy chủ. Hãy kiểm tra mạng rồi xác nhận lại.");
+        if(await cloudPinHash()!==expectedHash)throw new Error("Máy chủ chưa xác nhận PIN. Tài khoản vẫn đang chờ xác thực; vui lòng xác nhận lại.");
+        setSavedPin(email,chosen,false);
         const {data:{session:pinSession}}=await sb.auth.getSession();
         const sessionIdentity=pinSession?.user?.email||pinSession?.user?.id||"";
         if(sessionIdentity&&sessionIdentity!==email)localStorage.setItem(pinKey(sessionIdentity),chosen);
+        localStorage.removeItem(pinSetupPendingKey(email));
         status.className="status ok";status.textContent="Đã xác nhận PIN 4 số trên thiết bị này.";
         setTimeout(()=>{card.classList.add("hidden");document.body.classList.remove("admin-pin-setup");resolve(true);},250);
       }catch(e){$("pinSetupNext").disabled=false;$("pinSetupFinish").disabled=false;status.className="status err";status.textContent=e.message||"Chưa lưu được PIN. Hãy thử lại.";}
@@ -2506,16 +2512,22 @@ function boot(){
       await claimDevice();
       let localPin=getSavedPin(identity);
       let remotePinHash=await cloudPinHash();
-      if(localPin&&!remotePinHash){
-        await cloudSavePin(localPin);
-        remotePinHash=await cloudPinHash();
-        if(!remotePinHash){
-          localStorage.removeItem(pinKey(identity));
-          localPin="";
-          await setupPinIfNeeded(identity,true);
-          localPin=getSavedPin(identity);
-          remotePinHash=await cloudPinHash();
-        }
+      const pinSetupPending=localStorage.getItem(pinSetupPendingKey(identity))==="1";
+      if(pinSetupPending&&!remotePinHash){
+        // A PIN from an unfinished setup must never be migrated or treated as verified.
+        localStorage.removeItem(pinKey(identity));
+        localPin="";
+      }
+      if(pinSetupPending&&remotePinHash)localStorage.removeItem(pinSetupPendingKey(identity));
+      const isPhoneCustomerIdentity=/^phone-[0-9a-f]{64}@accounts\.invalid$/i.test(identity);
+      if(isPhoneCustomerIdentity&&!remotePinHash){
+        // Phone customers must confirm both PIN entries and save the hash remotely.
+        localStorage.removeItem(pinKey(identity));
+        localPin="";
+        localStorage.setItem(pinSetupPendingKey(identity),"1");
+      }else if(localPin&&!remotePinHash){
+        // Keep legacy email PINs local; never auto-submit them as verification.
+        localStorage.removeItem(pinSetupPendingKey(identity));
       }
       const hasPin=!!localPin||!!remotePinHash;
       if(epoch!==authBootEpoch)return;

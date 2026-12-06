@@ -1295,6 +1295,7 @@ window.openOttGuideImages=open;const original=get("syntaxGuideOpen");if(original
   <div id="phoneCreateStatus" class="status" aria-live="polite"></div>
   <textarea id="phoneCreateLink" readonly rows="3" placeholder="Link một lần cho khách sẽ hiện ở đây" style="width:100%;box-sizing:border-box;margin-top:7px;font-size:12px;min-height:65px;height:65px"></textarea>
   <button type="button" class="soft" id="phoneCopyLinkBtn" style="width:100%;margin-top:5px" disabled>COPY LINK</button>
+  <button type="button" class="soft" id="phoneCopyCustomerMsgBtn" style="width:100%;margin-top:5px" disabled>COPY LINK + HƯỚNG DẪN KHÁCH</button>
  </div>
  <div class="muted" style="font-size:12px">Danh sách tài khoản SĐT phù hợp sẽ hiển thị bên dưới để Admin xác nhận.</div>
  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 6px"><strong>⏳ Tài khoản chờ duyệt <span id="phonePendingCount">(0)</span></strong><button type="button" id="phonePendingRefresh" class="soft" style="width:auto;padding:7px 12px;font-size:13px">↻ TẢI LẠI</button></div><div id="phonePendingStatus" class="muted" style="font-size:12px" aria-live="polite">Bấm TẢI LẠI để xem yêu cầu.</div><div id="phonePendingList"></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 8px"><strong>✅ Tài khoản đã duyệt <span id="phoneApprovedCount">(0)</span></strong><button type="button" id="phoneApprovedRefresh" class="soft" style="width:auto;padding:7px 12px;font-size:13px">↻ TẢI LẠI</button></div>
@@ -2042,7 +2043,7 @@ async function phoneAdminIssueLink(account){
   const result=await phoneAdminRequest("issue_login_link",{user_id:account.user_id});
   const field=$("phoneCreateLink");if(field)field.value=result.login_link||"";
   const status=$("phoneCreateStatus");if(status){status.className="status ok";status.textContent="Đã tạo link đăng nhập một lần cho "+account.phone_e164+".";}
-  $("phoneCopyLinkBtn").disabled=!result.login_link;
+  $("phoneCopyLinkBtn").disabled=!result.login_link;$("phoneCopyCustomerMsgBtn").disabled=!result.login_link;
   $("phoneCreateLink")?.scrollIntoView({behavior:"smooth",block:"center"});
  }catch(e){const status=$("phoneCreateStatus");if(status){status.className="status err";status.textContent=e.message;}}
 }
@@ -2054,7 +2055,7 @@ async function phoneCreateCustomer(){
  try{
   const result=await phoneAdminRequest("create_customer",{phone,term});
   $("phoneCreateLink").value=result.login_link||"";
-  $("phoneCopyLinkBtn").disabled=!result.login_link;
+  $("phoneCopyLinkBtn").disabled=!result.login_link;$("phoneCopyCustomerMsgBtn").disabled=!result.login_link;
   status.className=result.login_link?"status ok":"status err";
   status.textContent=result.message||"Đã xử lý tài khoản.";
   await phoneApprovedLoad();
@@ -2067,6 +2068,13 @@ $("phoneCopyLinkBtn").onclick=async()=>{
  if(!value)return;
  try{await navigator.clipboard.writeText(value);$("phoneCreateStatus").textContent="Đã copy link. Gửi link này cho đúng khách hàng.";}
  catch(_){$("phoneCreateLink").focus();$("phoneCreateLink").select();document.execCommand("copy");$("phoneCreateStatus").textContent="Đã copy link.";}
+};
+$("phoneCopyCustomerMsgBtn").onclick=async()=>{
+ const link=$("phoneCreateLink").value.trim();
+ if(!link)return;
+ const message="ĐĂNG NHẬP CUNCUN — link kích hoạt một lần:\n"+link+"\n\nVui lòng mở link lần đầu bằng trình duyệt Cốc Cốc trên đúng thiết bị sẽ sử dụng. Không mở link bằng trình duyệt khác hoặc gửi cho người khác. Sau khi tạo PIN 4 số và vào phần mềm, hãy lưu lối tắt cuncun.icu trong Cốc Cốc (Android: menu ⋮ > Thêm vào Màn hình chính; iPhone: Chia sẻ > Thêm vào Màn hình chính). Những lần sau mở lối tắt cuncun.icu và nhập PIN; không dùng lại link kích hoạt. Nếu đổi máy, đổi trình duyệt hoặc xóa dữ liệu trình duyệt, vui lòng liên hệ Admin.";
+ try{await navigator.clipboard.writeText(message);$("phoneCreateStatus").textContent="Đã copy link kèm hướng dẫn mở trên Cốc Cốc và lưu lối tắt.";}
+ catch(_){const field=document.createElement("textarea");field.value=message;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();document.execCommand("copy");field.remove();$("phoneCreateStatus").textContent="Đã copy link kèm hướng dẫn cho khách.";}
 };
 function phoneAdminRender(accounts){
  const host=$("phoneAdminList");if(!host)return;host.replaceChildren();

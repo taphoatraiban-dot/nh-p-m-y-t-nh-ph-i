@@ -2393,6 +2393,7 @@ async function unlockByPin(){
       if(result.user?.id)localStorage.setItem(phoneUserIdKey(email),result.user.id);
       localStorage.setItem(LOGIN_EMAIL_KEY,email);
       await cloudRestoreSettings();
+      await initializeNewPhoneCustomerPrices();
     }else{
       const localPin=getSavedPin(email);
       const h=await cloudPinHash();
@@ -2510,10 +2511,12 @@ function boot(){
       const hasPin=!!localPin||!!remotePinHash;
       if(epoch!==authBootEpoch)return;
       if(hasPin){
+        await cloudRestoreSettings();
+        await initializeNewPhoneCustomerPrices();
         showPinLock(identity);
-        void cloudRestoreSettings().catch(()=>{});
       }else{
         await cloudRestoreSettings();
+        await initializeNewPhoneCustomerPrices();
         await setupPinIfNeeded(identity,true);
         const pinReady=!!getSavedPin(identity)||!!(await cloudPinHash());
         if(epoch!==authBootEpoch)return;
@@ -2624,6 +2627,7 @@ window.addEventListener("pagehide",tshMarkAway);
 window.addEventListener("pageshow",tshReturnFromAway);
 
 function showApp(){
+  if(typeof renderCustomers==="function") renderCustomers();
   document.body.classList.remove("access-blocked","admin-pin-lock");
   $("accessBlockedCard")?.classList.add("hidden");
   // A successful password/PIN login is an explicit unlock. The away timer
@@ -2719,7 +2723,7 @@ async function performLoginOnce(){
   if(isPhoneLogin(email)){
     authBootEpoch++;loginStatus("Đang đăng nhập số điện thoại...");
     try{const result=await phoneAuthCall("login",email,password);if(!result.session)throw Error("Máy chủ chưa trả phiên đăng nhập.");const {error}=await sb.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw error;
-      await requirePortalAccess();await claimDevice();await cloudRestoreSettings();applyPendingNewAccountPriceSetup(email);localStorage.setItem(LOGIN_EMAIL_KEY,email);const {data:{session:verifiedSession}}=await sb.auth.getSession();const pinIdentity=verifiedSession?.user?.email||verifiedSession?.user?.id||email;await setupPinIfNeeded(pinIdentity,true);showApp();cloudSaveSettingsSoon();loginStatus("");
+      await requirePortalAccess();await claimDevice();await cloudRestoreSettings();await initializeNewPhoneCustomerPrices();applyPendingNewAccountPriceSetup(email);localStorage.setItem(LOGIN_EMAIL_KEY,email);const {data:{session:verifiedSession}}=await sb.auth.getSession();const pinIdentity=verifiedSession?.user?.email||verifiedSession?.user?.id||email;await setupPinIfNeeded(pinIdentity,true);showApp();cloudSaveSettingsSoon();loginStatus("");
     }catch(e){await sb.auth.signOut();showLogin();loginStatus(e.message,"err");}return;
   }
   authBootEpoch++; // Ignore a slower startup result after manual login begins.
@@ -2745,7 +2749,7 @@ async function performLoginOnce(){
   sessionStorage.removeItem("ts_login_fail_count");
   sessionStorage.removeItem(LOGIN_LOCK_UNTIL_KEY);
   localStorage.setItem(LOGIN_EMAIL_KEY,email);
-  try{await requirePortalAccess();await claimDevice();await cloudRestoreSettings();applyPendingNewAccountPriceSetup(email);showApp();loginStatus("");await setupPinIfNeeded(email,true);cloudSaveSettingsSoon();}
+  try{await requirePortalAccess();await claimDevice();await cloudRestoreSettings();await initializeNewPhoneCustomerPrices();applyPendingNewAccountPriceSetup(email);showApp();loginStatus("");await setupPinIfNeeded(email,true);cloudSaveSettingsSoon();}
   catch(e){await sb.auth.signOut();showLogin();loginStatus(e.message,"err");}
 }
 $("loginBtn").onclick=performLogin;
@@ -2786,13 +2790,13 @@ const DEFAULT_CUSTOMERS={
 const CUSTOMER_KEY="phoi_customers_v1";
 let customers=JSON.parse(localStorage.getItem(CUSTOMER_KEY)||"null")||DEFAULT_CUSTOMERS;
 let currentCustomer="X74";
-function saveCustomers(){localStorage.setItem(CUSTOMER_KEY,JSON.stringify(customers));cloudSaveSettingsSoon();}
-function syncCustomerSelect(){const sel=$("customerSelect");sel.innerHTML=Object.keys(customers).map(n=>`<option>${n.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</option>`).join(""); if(customers[currentCustomer])sel.value=currentCustomer; loadCustomer();}
+function saveCustomers(){if(window.__cuncunPhonePriceX74Only&&customers.X74)customers={X74:customers.X74};localStorage.setItem(CUSTOMER_KEY,JSON.stringify(customers));cloudSaveSettingsSoon();}
+function syncCustomerSelect(){if(typeof applyPhoneX74PriceMode==="function")applyPhoneX74PriceMode();const sel=$("customerSelect");sel.innerHTML=Object.keys(customers).map(n=>`<option>${n.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</option>`).join(""); if(customers[currentCustomer])sel.value=currentCustomer; loadCustomer();}
 function loadCustomer(){currentCustomer=$("customerSelect").value;const c=customers[currentCustomer];if(!c)return; ["xc","dd","da2","dathang","b2","b3","b4"].forEach(k=>$("p_"+k).value=c[k]);$("p_receive").value=c.receive;$("p_repay").value=c.repay;$("rateDisplay").value=`${currentCustomer} — nhận ${c.receive} / hồi ${c.repay}`;$("customerStatus").textContent=`Đang dùng bảng giá: ${currentCustomer}`;}
 function readCustomer(){return {xc:+$("p_xc").value||0,dd:+$("p_dd").value||0,da2:+$("p_da2").value||0,dathang:+$("p_dathang").value||0,b2:+$("p_b2").value||0,b3:+$("p_b3").value||0,b4:+$("p_b4").value||0,receive:+$("p_receive").value||0,repay:+$("p_repay").value||0};}
 $("customerSelect").onchange=loadCustomer;
 $("newCustomer").onclick=()=>{$("customerName").value="";$("customerName").focus();};
-$("saveCustomer").onclick=()=>{let name=$("customerName").value.trim()||$("customerSelect").value;if(!name){alert("Nhập tên khách.");return;}customers[name]=readCustomer();currentCustomer=name;saveCustomers();syncCustomerSelect();$("customerSelect").value=name;loadCustomer();$("customerStatus").textContent=`Đã lưu bảng giá cho ${name}.`;};
+$("saveCustomer").onclick=()=>{if(window.__cuncunPhonePriceX74Only){alert("Tài khoản khách mới chỉ được sử dụng bảng giá X74.");return;}let name=$("customerName").value.trim()||$("customerSelect").value;if(!name){alert("Nhập tên khách.");return;}customers[name]=readCustomer();currentCustomer=name;saveCustomers();syncCustomerSelect();$("customerSelect").value=name;loadCustomer();$("customerStatus").textContent=`Đã lưu bảng giá cho ${name}.`;};
 $("deleteCustomer").onclick=()=>{let name=$("customerSelect").value;if(Object.keys(customers).length<=1){alert("Phải giữ ít nhất 1 bảng giá.");return;}if(confirm(`Xóa bảng giá ${name}?`)){delete customers[name];saveCustomers();currentCustomer=Object.keys(customers)[0];syncCustomerSelect();}};
 
 function groups(r){return r==="B"?27:18}
@@ -7309,7 +7313,53 @@ const V3_DEFAULT={
  X74:{xc:640,dd:74,da2:540,dathang:700,b2:74,b3:640,b4:5200,daMB:640,receive:.80,repay:1,c:{xc:630,dd:73,da2:540,dathang:730,b2:73,b3:630,b4:5300,daMB:630}}
 };
 let v3Customers=JSON.parse(localStorage.getItem(V3_CUSTOMER_KEY)||'null')||V3_DEFAULT; let lastCalc=null; let lastSummary=null;
-function v3Save(){localStorage.setItem(V3_CUSTOMER_KEY,JSON.stringify(v3Customers));cloudSaveSettingsSoon();}
+function v3Save(){if(window.__cuncunPhonePriceX74Only&&v3Customers.X74)v3Customers={X74:v3Customers.X74};localStorage.setItem(V3_CUSTOMER_KEY,JSON.stringify(v3Customers));cloudSaveSettingsSoon();}
+function applyPhoneX74PriceMode(){
+  if(!window.__cuncunPhonePriceX74Only)return false;
+  if(typeof DEFAULT_CUSTOMERS!=='undefined'&&typeof V3_DEFAULT!=='undefined'){
+    if(!customers?.X74)customers={X74:JSON.parse(JSON.stringify(DEFAULT_CUSTOMERS.X74))};
+    else customers={X74:customers.X74};
+    if(!v3Customers?.X74)v3Customers={X74:JSON.parse(JSON.stringify(V3_DEFAULT.X74))};
+    else v3Customers={X74:v3Customers.X74};
+    currentCustomer='X74';
+    try{localStorage.setItem(CUSTOMER_KEY,JSON.stringify(customers));localStorage.setItem(V3_CUSTOMER_KEY,JSON.stringify(v3Customers));}catch(_){}
+  }
+  const select=document.getElementById('customerSelect');
+  if(select){select.innerHTML='<option value="X74">X74</option>';select.value='X74';}
+  ['newCustomer','saveCustomer','deleteCustomer','multiPriceBtn','addPriceDrawer','drawerPriceList','tshPriceManage'].forEach(id=>{
+    const el=document.getElementById(id);if(el){el.hidden=true;el.style.setProperty('display','none','important');}
+  });
+  return true;
+}
+async function initializeNewPhoneCustomerPrices(){
+  try{
+    window.__cuncunPhonePriceX74Only=false;
+    const {data:{user},error}=await sb.auth.getUser();
+    if(error||!user)return false;
+    const identity=String(user.email||'').toLowerCase();
+    const phoneAccount=user.app_metadata?.cuncun_auth_type==='phone_password'
+      ||user.user_metadata?.auth_method==='phone_alias'
+      ||(identity.startsWith('phone-')&&identity.endsWith('@accounts.invalid'));
+    if(!phoneAccount||ADMIN_PORTAL)return false;
+    const meta={...(user.user_metadata||{})};
+    let x74Only=meta.phone_customer_price_mode==='x74_only';
+    const cloud=meta[TS_CLOUD_SETTINGS_META];
+    const hasOwnPriceTables=!!(cloud&&typeof cloud==='object'
+      &&(typeof cloud.phoi_customers_v1==='string'||typeof cloud.phoi_customers_v3==='string'));
+    if(!x74Only&&hasOwnPriceTables)return false;
+    if(!x74Only){
+      customers={X74:JSON.parse(JSON.stringify(DEFAULT_CUSTOMERS.X74))};
+      v3Customers={X74:JSON.parse(JSON.stringify(V3_DEFAULT.X74))};
+      meta.phone_customer_price_mode='x74_only';
+      const {error:updateError}=await sb.auth.updateUser({data:meta});
+      if(updateError)throw updateError;
+    }
+    window.__cuncunPhonePriceX74Only=true;
+    applyPhoneX74PriceMode();
+    await cloudSaveSettingsNow();
+    return true;
+  }catch(e){console.warn('Không áp dụng được bảng giá X74 cho khách mới:',e);return false;}
+}
 const NEW_ACCOUNT_PRICE_SETUP_KEY='ts_new_account_price_setup_v1';
 function markNewAccountPriceSetup(identity){
   const key=String(identity||'').trim().toLowerCase();if(!key)return;
@@ -7360,6 +7410,7 @@ function readAdjust(c){const a={}; a.mbEnabled=!!document.getElementById('adj_mb
 function fillCustomer(){const name=$('customerSelect').value, c=v3Customers[name]; if(!c)return; for(const k of ['xc','dd','da2','dathang','b2','b3','b4','daMB']) $('p_'+k).value=c[k]??0; $('p_receive').value=c.receive??0; $('p_repay').value=c.repay??0; const cc=c.c||{}; for(const k of ['xc','dd','da2','dathang','b2','b3','b4','daMB']) $('c_'+k).value=cc[k]??0; $('c_receive').value=cc.receive??0.80; $('c_repay').value=cc.repay??1; $('rateDisplay').value=`${name} • nhận ${cc.receive??c.receive} • hồi ${cc.repay??1}`; fillAdjust(c); $('customerStatus').textContent='Đang dùng bảng giá: '+name;}
 function renderCustomers(){
   const s=$('customerSelect'); if(!s)return;
+  if(applyPhoneX74PriceMode()){fillCustomer();return;}
   try{ const fresh=JSON.parse(localStorage.getItem(V3_CUSTOMER_KEY)||'null'); if(fresh && typeof fresh==='object' && !Array.isArray(fresh)) v3Customers=fresh; }catch(e){}
   const names=Object.keys(v3Customers);
   s.innerHTML=names.map(n=>`<option value="${htmlEsc(String(n))}">${htmlEsc(String(n))}</option>`).join('');
@@ -7369,7 +7420,7 @@ function renderCustomers(){
 }
 $('customerSelect').onchange=()=>{currentCustomer=$('customerSelect').value;fillCustomer();};
 $('newCustomer').onclick=()=>{$('customerName').value='';$('customerName').focus();};
-$('saveCustomer').onclick=()=>{let n=$('customerName').value.trim()||$('customerSelect').value; if(!n)return alert('Nhập tên khách.'); const old=v3Customers[n]||{}; const c={...old,c:{...(old.c||{})}}; for(const k of ['xc','dd','da2','dathang','b2','b3','b4','daMB'])c[k]=+$('p_'+k).value||0; c.receive=+$('p_receive').value||0;c.repay=+$('p_repay').value||0;for(const k of ['xc','dd','da2','dathang','b2','b3','b4','daMB'])c.c[k]=+$('c_'+k).value||0; c.c.receive=+$('c_receive').value||0; c.c.repay=+$('c_repay').value||0; readAdjust(c); v3Customers[n]=c;currentCustomer=n;v3Save();renderCustomers();$('customerSelect').value=n;fillCustomer();$('customerStatus').textContent='Đã lưu khách '+n;};
+$('saveCustomer').onclick=()=>{if(window.__cuncunPhonePriceX74Only){alert('Tài khoản khách mới chỉ được sử dụng bảng giá X74.');return;}let n=$('customerName').value.trim()||$('customerSelect').value; if(!n)return alert('Nhập tên khách.'); const old=v3Customers[n]||{}; const c={...old,c:{...(old.c||{})}}; for(const k of ['xc','dd','da2','dathang','b2','b3','b4','daMB'])c[k]=+$('p_'+k).value||0; c.receive=+$('p_receive').value||0;c.repay=+$('p_repay').value||0;for(const k of ['xc','dd','da2','dathang','b2','b3','b4','daMB'])c.c[k]=+$('c_'+k).value||0; c.c.receive=+$('c_receive').value||0; c.c.repay=+$('c_repay').value||0; readAdjust(c); v3Customers[n]=c;currentCustomer=n;v3Save();renderCustomers();$('customerSelect').value=n;fillCustomer();$('customerStatus').textContent='Đã lưu khách '+n;};
 $('deleteCustomer').onclick=()=>{const n=$('customerSelect').value;if(typeof confirmDeletePrice==='function')return confirmDeletePrice(n);if(Object.keys(v3Customers).length<=1)return alert('Phải giữ ít nhất 1 khách.');};
 $('multiPriceBtn').onclick=()=>alert('Chọn khách rồi sửa các ô “Cò nhận cho khách”, sau đó bấm LƯU KHÁCH.');
 function buildDays(){const bar=$('daybar');bar.innerHTML='';const base=new Date();for(let i=0;i<7;i++){const d=new Date(base);d.setDate(base.getDate()-i);const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;const label=i===0?'Hôm nay':`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;const b=document.createElement('button');b.textContent=label;b.dataset.date=iso;b.onclick=()=>{ $('date').value=iso;$('date').dispatchEvent(new Event('change',{bubbles:true}));document.querySelectorAll('#daybar button').forEach(x=>x.classList.remove('active'));b.classList.add('active');};bar.appendChild(b);if($('date').value===iso){b.classList.add('active');}}}

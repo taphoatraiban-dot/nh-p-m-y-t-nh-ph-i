@@ -2507,11 +2507,13 @@ function boot(){
                 localStorage.removeItem(phoneUserIdKey(pinIdentity));
                 if(rememberedIdentity===pinIdentity)localStorage.removeItem(LOGIN_EMAIL_KEY);
                 showAccessBlocked("Tài khoản đăng ký này đã bị Admin xóa hoặc thu hồi. Link và PIN cũ không còn hiệu lực. Liên hệ Admin nếu cần được cấp lại.");
-              }else if(getSavedPin(pinIdentity)){
+              }else if(state.pin_verified!==true){
+                localStorage.removeItem(pinKey(pinIdentity));
+                localStorage.setItem(pinSetupPendingKey(pinIdentity),"1");
+                showAccessBlocked("PIN 4 số chưa được xác nhận hai lần nên tài khoản chưa thể đăng nhập nhanh. Tài khoản vẫn được giữ nguyên; nếu link cũ đã dùng hoặc hết hạn, liên hệ Admin để cấp lại link.");
+              }else{
                 showPinLock(pinIdentity);
                 $("pinStatus").textContent="Nhập PIN 4 số để đăng nhập nhanh trên thiết bị này.";
-              }else{
-                showAccessBlocked("Tài khoản chưa hoàn tất xác thực PIN 4 số. Liên hệ Admin để được cấp lại link đăng nhập.");
               }
             }catch(statusError){
               showAccessBlocked("Không kiểm tra được trạng thái đăng ký. Hãy kết nối mạng và tải lại trang.");

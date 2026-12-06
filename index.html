@@ -2037,7 +2037,7 @@ let phoneAdminAccounts=[];
 async function phoneAdminRequest(action,fields={}){
  const {data:{session}}=await sb.auth.getSession();
  if(!session?.access_token)throw Error("Cần đăng nhập Admin.");
- const response=await fetch(SUPABASE_URL+"/functions/v1/phone-password-auth",{method:"POST",headers:{"content-type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY,"authorization":"Bearer "+session.access_token},body:JSON.stringify({action,...fields})});
+ const response=await fetch(SUPABASE_URL+"/functions/v1/phone-password-auth",{method:"POST",headers:{"content-type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY,"authorization":"Bearer "+session.access_token,"x-cuncun-user-token":session.access_token},body:JSON.stringify({action,...fields})});
  const result=await response.json();if(!response.ok)throw Error(result.error||"Không thực hiện được.");return result;
 }
 function phoneAdminMessage(message,error=false){const el=$("phoneAdminStatus");if(el){el.className="status "+(error?"err":"ok");el.textContent=message;}}

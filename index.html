@@ -7758,7 +7758,7 @@ function renderCalculation(rows, errors, c, winData=null, apiMessage=""){
   }
 
   // TOP 10: một bảng duy nhất; tổng miền đang chọn nằm trong thẻ này, chi tiết đài ở dưới.
-  const top10BottomHtml = `<details class="top10-box top10-bottom-box" id="top10Bottom" open>
+  const top10BottomHtml = `<details class="top10-box top10-bottom-box" id="top10Bottom">
     <summary class="top10-disclosure"><span class="top10-title">TOP 10 SỐ LỚN NHẤT</span><span class="tt-customer-name tt-name-top10" ${ttShowNames?'':'hidden'}>— ${ttCustomerName}</span><span class="top10-disclosure-state" aria-hidden="true"></span></summary>
     <div class="top10-prompt">Chọn miền bên dưới</div>
     <div class="top10-buttons">

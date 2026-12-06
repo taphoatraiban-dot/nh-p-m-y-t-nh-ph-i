@@ -45,6 +45,9 @@ jobs:
         with:
           path: .
 
+      - name: Let Pages artifact metadata settle
+        run: sleep 10
+
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4

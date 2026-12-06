@@ -1182,7 +1182,7 @@ window.openOttGuideImages=open;const original=get("syntaxGuideOpen");if(original
 
 <section id="accessBlockedCard" class="card hidden" role="status" aria-live="polite">
 <h1>🔒 KHU VỰC DÀNH CHO KHÁCH ĐÃ ĐƯỢC CẤP QUYỀN</h1>
-<p id="accessBlockedMessage">Phiên đăng nhập chưa được xác thực trên thiết bị này. Vui lòng liên hệ Admin để được hỗ trợ truy cập.</p>
+<p id="accessBlockedMessage">Không tìm thấy phiên đăng nhập trên trình duyệt này. Hãy mở bằng Cốc Cốc thông thường đã kích hoạt tài khoản và dùng dấu trang cuncun.icu trong cùng trình duyệt. Nếu vẫn bị chặn, vui lòng liên hệ Admin.</p>
 <div class="support-box">💬 HỖ TRỢ ADMIN: <a href="https://t.me/MRkbiss" target="_blank" rel="noopener">Telegram @MRkbiss</a></div>
 </section>
 
@@ -2072,7 +2072,7 @@ $("phoneCopyLinkBtn").onclick=async()=>{
 $("phoneCopyCustomerMsgBtn").onclick=async()=>{
  const link=$("phoneCreateLink").value.trim();
  if(!link)return;
- const message="ĐĂNG NHẬP CUNCUN — link kích hoạt một lần:\n"+link+"\n\nVui lòng mở link lần đầu bằng trình duyệt Cốc Cốc trên đúng thiết bị sẽ sử dụng. Không mở link bằng trình duyệt khác hoặc gửi cho người khác. Sau khi tạo PIN 4 số và vào phần mềm, hãy lưu lối tắt cuncun.icu trong Cốc Cốc (Android: menu ⋮ > Thêm vào Màn hình chính; iPhone: Chia sẻ > Thêm vào Màn hình chính). Những lần sau mở lối tắt cuncun.icu và nhập PIN; không dùng lại link kích hoạt. Nếu đổi máy, đổi trình duyệt hoặc xóa dữ liệu trình duyệt, vui lòng liên hệ Admin.";
+ const message="ĐĂNG NHẬP CUNCUN — link kích hoạt một lần:\n"+link+"\n\nMở link lần đầu bằng Cốc Cốc thông thường trên đúng thiết bị sẽ sử dụng; không mở ở chế độ ẩn danh hoặc trình duyệt khác. Sau khi tạo PIN 4 số và vào phần mềm, hãy lưu trang chính https://cuncun.icu/ làm dấu trang/lối tắt trong cùng Cốc Cốc. Không lưu link kích hoạt này làm lối tắt vì link chỉ dùng một lần. Những lần sau mở dấu trang https://cuncun.icu/ và nhập PIN. Nếu đổi máy, đổi trình duyệt/hồ sơ hoặc xóa dữ liệu trình duyệt, vui lòng liên hệ Admin.";
  try{await navigator.clipboard.writeText(message);$("phoneCreateStatus").textContent="Đã copy link kèm hướng dẫn mở trên Cốc Cốc và lưu lối tắt.";}
  catch(_){const field=document.createElement("textarea");field.value=message;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();document.execCommand("copy");field.remove();$("phoneCreateStatus").textContent="Đã copy link kèm hướng dẫn cho khách.";}
 };
@@ -2457,11 +2457,13 @@ let authBootEpoch=0;
 function boot(){
   if(authBootPromise) return authBootPromise;
   const epoch=authBootEpoch;
+  let magicLinkAttempted=false;
   authBootPromise=(async()=>{
     try{
       const linkParams=new URLSearchParams(location.search);
       const magicTokenHash=linkParams.get("token_hash");
       if(magicTokenHash){
+        magicLinkAttempted=true;
         const magicType=linkParams.get("type");
         history.replaceState(null,document.title,location.pathname);
         if(magicType!=="magiclink")throw new Error("Link đăng nhập không đúng loại.");
@@ -2526,8 +2528,19 @@ function boot(){
     }catch(e){
       if(epoch!==authBootEpoch)return;
       try{await sb.auth.signOut();}catch(_signOutError){}
-      showFullLogin();
-      if(ADMIN_PORTAL)loginStatus(e?.message||"Không xác thực được quyền Admin.","err");
+      if(magicLinkAttempted&&!ADMIN_PORTAL){
+        // A one-time activation URL may have been saved as a shortcut.
+        // Its token is already consumed; return to the permanent app address
+        // so this same browser can continue with its saved PIN.
+        window.location.replace("/");
+        return;
+      }
+      if(!ADMIN_PORTAL){
+        showAccessBlocked("Không tìm thấy phiên đăng nhập trên trình duyệt này. Hãy dùng Cốc Cốc thông thường đã kích hoạt tài khoản và lưu trang chính https://cuncun.icu/ làm dấu trang trong cùng trình duyệt. Nếu đã lưu link kích hoạt một lần, mở link đó sẽ tự chuyển về trang chính. Nếu vẫn bị chặn, liên hệ Admin để được cấp lại link.");
+      }else{
+        showFullLogin();
+        loginStatus(e?.message||"Không xác thực được quyền Admin.","err");
+      }
     }
   })();
   return authBootPromise;

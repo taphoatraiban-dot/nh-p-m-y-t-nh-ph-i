@@ -89,3 +89,4 @@
 #ottChatDeleteTools #ottChatCopy:not([hidden]){display:inline-flex;align-items:center;justify-content:center}
 #ottChatDeleteTools #ottChatSelectAll[hidden],
 #ottChatDeleteTools #ottChatCopy[hidden]{display:none!important}
+#ottChat[hidden]{display:none!important}
